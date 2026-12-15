@@ -23,13 +23,14 @@ export const university = {
 
 export const site = {
   url: (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, ""),
-  title: "SRU Raipur Admissions 2027 | Shri Rawatpura Sarkar University",
+  title: "Admissions Open 2027 | SRU Raipur | Shri Rawatpura Sarkar University",
   description:
-    "Explore academic programs, scholarship opportunities, campus life and placement assistance at Shri Rawatpura Sarkar University, Raipur. Request admission guidance for 2027.",
+    "Admissions open 2027. Explore academic programs, scholarship opportunities, campus life and placement assistance at Shri Rawatpura Sarkar University, Raipur. Request admission guidance for 2027.",
   keywords: [
     "Shri Rawatpura Sarkar University",
     "SRU Raipur Admissions",
     "University Admissions 2027",
+    "Admissions Open 2027",
     "Private University in Raipur",
     "Engineering Admissions in Raipur",
     "B.Tech Admissions",

@@ -32,7 +32,7 @@ export function ThankYou() {
         <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand text-white shadow-lift">
           <CheckCircle2 size={32} aria-hidden="true" />
         </span>
-        <p className="eyebrow mt-8">{lead ? (lead.duplicate ? "Already received" : "Enquiry received") : "Admissions 2027"}</p>
+        <p className="eyebrow mt-8">{lead ? (lead.duplicate ? "Already received" : "Enquiry received") : "Admissions Open 2027"}</p>
         <h1 className="h-display mt-3 text-[clamp(2.2rem,6vw,3.6rem)]">
           {lead ? (
             <>Thank you{first ? <>, <span className="gradient-text">{first}</span></> : null}.</>

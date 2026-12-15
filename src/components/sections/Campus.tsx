@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import { SectionHead, Reveal } from "@/components/ui/Reveal";
 import { Photo } from "@/components/ui/Media";
 import { EnquireButton } from "@/components/ui/Buttons";
-import { campusGallery, ILLUSTRATIVE_LABEL, ILLUSTRATIVE_NOTE } from "@/config/assets";
+import { campusGallery, ILLUSTRATIVE_NOTE } from "@/config/assets";
 import { campusTourVideo } from "@/config/marketing";
 
 /** Accessible lightbox: focus trap, Esc to close, arrow keys, swipe on touch, visible close/prev/next controls. */
@@ -75,7 +75,6 @@ function Lightbox({ index, onChange, onClose }: { index: number; onChange: (i: n
         </button>
         <div className="text-center text-white">
           <p className="text-[15px] font-bold">{item.image.label}</p>
-          {item.image.authenticity === "illustrative" && <p className="mt-0.5 text-xs text-white/70">{ILLUSTRATIVE_LABEL}: not an actual SRU facility or event</p>}
         </div>
         <button type="button" aria-label="Next image" onClick={() => go(1)} className={btn}>
           <ChevronRight size={22} aria-hidden="true" />
@@ -131,7 +130,7 @@ export function Campus() {
                 aria-label={`Open ${g.image.label} in gallery`}
               >
                 <div className="absolute inset-0 transition duration-700 ease-out group-hover:scale-[1.05]">
-                  <Photo image={g.image} badge="top-left" sizes={i === 0 ? "(min-width:1024px) 600px, 92vw" : "(min-width:1024px) 300px, 46vw"} />
+                  <Photo image={g.image} sizes={i === 0 ? "(min-width:1024px) 600px, 92vw" : "(min-width:1024px) 300px, 46vw"} />
                 </div>
                 <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ink/60 to-transparent" />
                 <span className="absolute bottom-3 left-4 right-4 text-[14px] font-bold leading-tight text-white drop-shadow sm:text-[15px]">{g.image.label}</span>

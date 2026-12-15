@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
+import { NewsTicker } from "@/components/layout/NewsTicker";
+import type { Announcement } from "@/data/announcements";
 import { Logo } from "@/components/ui/Logo";
 import { EnquireButton, WhatsAppButton } from "@/components/ui/Buttons";
 import { hasWhatsApp } from "@/config/contact";
@@ -17,7 +19,7 @@ export const navLinks = [
   { href: "/#scholarships", label: "Scholarships" },
 ];
 
-export function Header() {
+export function Header({ announcements = [] }: { announcements?: Pick<Announcement, "id" | "title" | "href" | "category">[] }) {
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
 
@@ -46,7 +48,8 @@ export function Header() {
         scrolled ? "border-b border-line/80 bg-ivory/85 shadow-[0_6px_24px_-14px_rgba(23,29,43,0.25)] backdrop-blur-xl" : "border-b border-transparent bg-ivory"
       }`}
     >
-      <div className="container-x flex h-[var(--header-h)] items-center justify-between gap-3">
+      {announcements.length > 0 ? <NewsTicker items={announcements} /> : <style>{":root{--ticker-h:0px!important}"}</style>}
+      <div className="container-x flex h-[var(--nav-h)] items-center justify-between gap-3">
         <a href="/#top" aria-label="Shri Rawatpura Sarkar University, home" className="shrink-0">
           <Logo priority />
         </a>

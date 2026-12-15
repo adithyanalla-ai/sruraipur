@@ -58,3 +58,18 @@ Push to GitHub, import in Vercel (framework auto-detected, `vercel.json` include
 - [ ] Privacy Policy / Terms reviewed by counsel (they are sensible drafts, not legal advice)
 - [ ] Operator disclosure set if run by an agency
 - [ ] Facebook/Instagram test events seen in Events Manager (Pixel + CAPI dedup)
+
+## SRU announcements ticker
+
+The strip above the navigation is driven entirely by `src/data/announcements.ts` — edit that file (no component changes needed).
+
+- Each entry has `id`, `title`, `category`, `href` (in-page anchor like `/#programs` or an `https://` URL), `publishedAt`, optional `expiresAt`, `active`, `priority`, `sourceUrl`, `verification`.
+- Only entries that are `active`, `verification: "approved"`, already published and not expired are shown, highest `priority` first (admissions wins ties). The page is regenerated hourly (`revalidate = 3600`), so expiry takes effect without a deploy.
+- The six initial entries are general campaign information taken from this website's own content (`sourceUrl: "internal"`). Replace or supplement them with real news/events only once the university has confirmed them; keep unconfirmed items at `verification: "pending"`. Never invent events, deadlines, results or placement claims.
+- **Optional feed:** set `SRU_NEWS_FEED_URL` (https JSON, array or `{ items: [] }` of the same shape; optional `SRU_NEWS_FEED_TOKEN` bearer token) to merge items from an authorised official feed/CMS. Responses are validated, cached for 15 minutes, time-limited, and any failure silently falls back to the local list. Nothing is scraped; with the variable unset no feed is contacted.
+
+Per-image "illustrative" overlays have been removed; authenticity stays in `src/config/assets.ts` and one concise note ("Selected visuals are illustrative representations.") appears under the gallery and placement visuals, plus the footer disclaimer.
+
+## Tests
+
+`tests/e2e/site.test.mjs` (forms with Formspree intercepted, navigation, gallery, responsive sweep) and `tests/e2e/ticker.test.mjs` (ticker, header offsets, labels). Both need Playwright and a running production build: `BASE_URL=http://localhost:3100 node tests/e2e/<file>`. `npm run lint` runs the TypeScript check (no ESLint config in this repo).

@@ -91,7 +91,7 @@ export function Process() {
         <Reveal delay={0.06}>
           <figure className="relative overflow-hidden rounded-[32px] shadow-soft">
             <div className="relative aspect-[4/3] w-full">
-              <Photo image={images.graduation} badge="top-left" sizes="(min-width:1024px) 520px, 92vw" />
+              <Photo image={images.graduation} sizes="(min-width:1024px) 520px, 92vw" />
               <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ink/70 to-transparent" />
               <figcaption className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
                 <p className="text-xl font-extrabold leading-tight tracking-tight text-white sm:text-2xl">Every Ambition Begins With a First Step.</p>

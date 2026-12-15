@@ -3,7 +3,7 @@ import Image from "next/image";
 import { SectionHead, Reveal } from "@/components/ui/Reveal";
 import { Photo } from "@/components/ui/Media";
 import { EnquireButton } from "@/components/ui/Buttons";
-import { images } from "@/config/assets";
+import { images, ILLUSTRATIVE_NOTE } from "@/config/assets";
 import { placementStats, placementsConfig, recruiters, testimonials, successStories } from "@/config/placements";
 
 export function Placements() {
@@ -16,13 +16,14 @@ export function Placements() {
         {/* Visual storytelling */}
         <Reveal className="relative mx-auto w-full max-w-[560px] pb-12 sm:pb-16 lg:mx-0 lg:max-w-none">
           <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] shadow-soft">
-            <Photo image={images.placementDrive} badge="top-left" sizes="(min-width:1024px) 540px, 92vw" />
+            <Photo image={images.placementDrive} sizes="(min-width:1024px) 540px, 92vw" />
           </div>
           <div className="absolute -bottom-0 right-0 w-[52%] rounded-[22px] border-[6px] border-white bg-white shadow-soft">
             <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Photo image={images.careerMentorship} badge="top-left" sizes="(min-width:1024px) 280px, 48vw" />
+              <Photo image={images.careerMentorship} sizes="(min-width:1024px) 280px, 48vw" />
             </div>
           </div>
+          <p className="absolute bottom-2 left-0 max-w-[44%] text-xs leading-snug text-muted">{ILLUSTRATIVE_NOTE}</p>
         </Reveal>
 
         <div>

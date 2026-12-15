@@ -15,11 +15,17 @@ import { FaqSection } from "@/components/sections/Faq";
 import { FinalCta } from "@/components/sections/FinalCta";
 import { JsonLd } from "@/components/layout/JsonLd";
 
-export default function Home() {
+import { getAnnouncements } from "@/lib/server/announcements";
+
+/** Re-generated hourly so announcement expiry / feed updates take effect without a redeploy. */
+export const revalidate = 3600;
+
+export default async function Home() {
+  const announcements = (await getAnnouncements()).map(({ id, title, href, category }) => ({ id, title, href, category }));
   return (
     <>
       <JsonLd />
-      <Header />
+      <Header announcements={announcements} />
       <main id="main">
         <Hero />
         <TrustStats />

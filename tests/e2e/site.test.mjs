@@ -54,8 +54,8 @@ const waitStarted = (page) => page.waitForTimeout(2700); // minimum fill time (a
 /* 1. Metadata, favicon, h1 */
 {
   const { page, ctx } = await newPage();
-  check("Title", (await page.title()) === "SRU Raipur Admissions 2027 | Shri Rawatpura Sarkar University", await page.title());
-  check("Meta description", (await page.getAttribute('meta[name="description"]', "content"))?.startsWith("Explore academic programs, scholarship opportunities, campus life"));
+  check("Title", (await page.title()) === "Admissions Open 2027 | SRU Raipur | Shri Rawatpura Sarkar University", await page.title());
+  check("Meta description", (await page.getAttribute('meta[name="description"]', "content"))?.includes("Explore academic programs, scholarship opportunities, campus life"));
   check("Canonical", !!(await page.getAttribute('link[rel="canonical"]', "href")));
   check("OG image", (await page.getAttribute('meta[property="og:image"]', "content"))?.includes("/images/brand/og-image.jpg"));
   check("Favicon link present", (await page.$$('link[rel~="icon"]')).length > 0);
@@ -252,7 +252,7 @@ for (const [w, h] of [[360, 740], [375, 812], [390, 844], [414, 896], [430, 932]
   await fillMain(page); await page.check("#main-consent");
   await page.click('#enquiry-form button[type="submit"]');
   await page.waitForTimeout(400);
-  check("Too-fast submit is not sent", sent.length === 0 && (await page.textContent("#enquiry-form")).includes("review your details"));
+  check("Too-fast submit is not sent", sent.length === 0 && (await page.textContent("#enquiry-form")).includes("review your details"), `sent=${sent.length}; ${(await page.textContent("#enquiry-form")).slice(0, 80)}`);
   await page.evaluate(() => { document.querySelector('input[name="_gotcha"]').value = "bot"; });
   await waitStarted(page);
   await page.click('#enquiry-form button[type="submit"]');
@@ -268,7 +268,7 @@ for (const [w, h] of [[360, 740], [375, 812], [390, 844], [414, 896], [430, 932]
     ["Hero counselling → counselling_request", async (p) => { await p.click("#top >> text=Talk to an Admission Counsellor"); }, "counselling_request", "enq"],
     ["Parents CTA → parent_enquiry", async (p) => { await p.click("#parents >> text=Speak With an Admission Counsellor"); }, "parent_enquiry", "enq"],
     ["Brochure → brochure_request", async (p) => { await p.click("#enquire >> text=Request Brochure"); }, "brochure_request", "enq"],
-    ["Header Enquire Now → admission_enquiry", async (p) => { await p.click("header >> text=Enquire Now"); }, "admission_enquiry", "enq"],
+    ["Header Enquire Now → admission_enquiry", async (p) => { await p.click("header button.btn-primary"); }, "admission_enquiry", "enq"],
     ["Scholarship CTA → scholarship_enquiry", async (p) => { await p.click("#scholarships >> text=Check Scholarship Opportunities"); }, "scholarship_enquiry", "sch"],
   ];
   for (const [name, open, type, kind] of cases) {
