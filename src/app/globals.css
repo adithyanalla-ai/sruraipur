@@ -1,0 +1,94 @@
+@import "@fontsource-variable/montserrat/index.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --orange: #f58220;
+  --red: #c92026;
+  --gold: #ffb52e;
+  --ivory: #fffbf5;
+  --ink: #171d2b;
+  --muted: #667085;
+  --line: #eae4dc;
+  --header-h: 68px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--header-h) + 12px);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-ivory font-sans text-ink antialiased;
+    overflow-x: hidden;
+  }
+  h1, h2, h3, h4 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  :focus-visible {
+    outline: 3px solid #171d2b;
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  ::selection { background: #ffb52e; color: #171d2b; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer components {
+  .container-x { @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8; }
+  .section-y { @apply py-20 sm:py-28; }
+  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-crimson; }
+  .h-display { @apply font-extrabold leading-[1.02] tracking-[-0.025em]; }
+  .h-section { @apply text-[2rem] font-bold leading-[1.08] tracking-[-0.02em] sm:text-5xl; }
+  .gradient-text {
+    background-image: linear-gradient(135deg, #f58220 0%, #c92026 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    padding-bottom: 0.08em;
+  }
+  .btn {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition duration-300 will-change-transform;
+  }
+  .btn-primary {
+    @apply btn bg-brand text-white shadow-lift hover:-translate-y-0.5 hover:shadow-[0_28px_60px_-18px_rgba(201,32,38,0.5)] active:translate-y-0;
+    background-size: 160% 100%;
+    background-position: 0% 50%;
+  }
+  .btn-primary:hover { background-position: 100% 50%; }
+  .btn-ghost {
+    @apply btn border border-line bg-white text-ink hover:-translate-y-0.5 hover:border-orange hover:text-crimson;
+  }
+  .btn-light { @apply btn bg-white text-crimson hover:-translate-y-0.5 shadow-soft; }
+  .btn-outline-light { @apply btn border border-white/70 text-white hover:bg-white/10; }
+  .field {
+    @apply block w-full rounded-xl border border-line bg-white px-4 py-3.5 text-[16px] text-ink placeholder:text-muted/70 transition focus:border-orange focus:outline-none focus:ring-4 focus:ring-orange/15;
+  }
+  .field[aria-invalid="true"] { @apply border-crimson focus:ring-crimson/15; }
+  .card-hover { @apply transition duration-300 hover:-translate-y-1 hover:shadow-soft; }
+}
+
+/* Mobile bottom bar clearance so content and floating UI never collide */
+@media (max-width: 767px) {
+  body { padding-bottom: 76px; }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Marquee pauses for hover/focus and is static for reduced-motion users */
+.marquee:hover .marquee-track, .marquee:focus-within .marquee-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none !important; flex-wrap: wrap; justify-content: center; }
+  .marquee-dup { display: none; }
+}

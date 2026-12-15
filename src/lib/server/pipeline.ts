@@ -1,0 +1,334 @@
+import "server-only";
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { setIfAbsent, del, hit } from "./kv";
+
+export type LeadOrigin = "website" | "meta_lead_ads" | "google_ads";
+
+export interface Lead {
+  leadId: string;
+  origin: LeadOrigin;
+  type: "enquiry" | "counselling" | "scholarship" | "brochure";
+  fullName: string;
+  mobile: string; // 10 digits
+  state?: string;
+  city?: string;
+  qualification?: string;
+  percentage?: string;
+  program: string;
+  admissionYear?: string;
+  preferredTime?: string;
+  source: string;
+  campaign: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
+  utm_term?: string;
+  gclid?: string;
+  fbclid?: string;
+  landingPath?: string;
+  referrer?: string;
+  createdAt: string;
+  consent: { given: boolean; text: string; version: string; at: string };
+  ipHash: string;
+}
+
+export interface ProcessResult {
+  ok: boolean;
+  status: number;
+  leadId?: string;
+  duplicate?: boolean;
+  delivered?: string[];
+  code?: "NOT_CONFIGURED" | "DELIVERY_FAILED" | "RATE_LIMITED";
+  message?: string;
+}
+
+export function newLeadId(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.randomBytes(8);
+  let s = "";
+  for (const b of bytes) s += alphabet[b % alphabet.length];
+  return `SRU27-${s}`;
+}
+
+export const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
+
+/* ───────────────────────────── delivery sinks ───────────────────────────── */
+
+const csv = (v?: string) => (v || "").split(",").map((s) => s.trim()).filter(Boolean);
+
+async function postJson(url: string, body: unknown, headers: Record<string, string> = {}, timeoutMs = 9000) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+      signal: ctl.signal,
+      redirect: "follow",
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+function signed(body: unknown): Record<string, string> {
+  const secret = process.env.LEAD_WEBHOOK_SECRET;
+  if (!secret) return {};
+  const sig = crypto.createHmac("sha256", secret).update(JSON.stringify(body)).digest("hex");
+  return { "x-sru-signature": `sha256=${sig}` };
+}
+
+async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch {
+    await new Promise((r) => setTimeout(r, 400));
+    return fn();
+  }
+}
+
+type Sink = { name: string; critical: boolean; run: (lead: Lead) => Promise<void> };
+
+function buildSinks(): Sink[] {
+  const sinks: Sink[] = [];
+
+  const sheets = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
+  if (sheets) {
+    sinks.push({
+      name: "google_sheets",
+      critical: true,
+      run: async (lead) => {
+        const flat = { ...lead, consentGiven: lead.consent.given, consentVersion: lead.consent.version, consentAt: lead.consent.at };
+        await withRetry(() => postJson(sheets, flat));
+      },
+    });
+  }
+
+  csv(process.env.LEAD_WEBHOOK_URLS).forEach((url, i) => {
+    sinks.push({
+      name: `webhook_${i + 1}`,
+      critical: true,
+      run: async (lead) => {
+        const body = { event: "lead.created", lead };
+        await withRetry(() => postJson(url, body, signed(body)));
+      },
+    });
+  });
+
+  if (process.env.RESEND_API_KEY && process.env.LEAD_NOTIFY_EMAIL_TO && process.env.LEAD_NOTIFY_EMAIL_FROM) {
+    sinks.push({
+      name: "email",
+      critical: true,
+      run: async (lead) => {
+        const rows: [string, string | undefined][] = [
+          ["Lead ID", lead.leadId],
+          ["Type", lead.type],
+          ["Name", lead.fullName],
+          ["Mobile", lead.mobile],
+          ["State", lead.state],
+          ["City", lead.city],
+          ["Qualification", lead.qualification],
+          ["Percentage", lead.percentage],
+          ["Program", lead.program],
+          ["Admission year", lead.admissionYear],
+          ["Preferred call time", lead.preferredTime],
+          ["Source", lead.source],
+          ["Campaign", lead.campaign],
+          ["UTM", [lead.utm_source, lead.utm_medium, lead.utm_campaign, lead.utm_content, lead.utm_term].filter(Boolean).join(" / ")],
+          ["Received", lead.createdAt],
+        ];
+        const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+        const html = `<table cellpadding="6" style="font-family:Arial,sans-serif;font-size:14px">${rows
+          .filter(([, v]) => v)
+          .map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td>${esc(v!)}</td></tr>`)
+          .join("")}</table>`;
+        await withRetry(() =>
+          postJson(
+            "https://api.resend.com/emails",
+            {
+              from: process.env.LEAD_NOTIFY_EMAIL_FROM,
+              to: csv(process.env.LEAD_NOTIFY_EMAIL_TO),
+              subject: `New SRU ${lead.type} lead: ${lead.fullName} (${lead.program})`,
+              html,
+            },
+            { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+          ),
+        );
+      },
+    });
+  }
+
+  // Local development only. Never persists on Vercel's read-only filesystem.
+  if (process.env.LEAD_FILE_SINK === "true" && !process.env.VERCEL) {
+    sinks.push({
+      name: "dev_file",
+      critical: true,
+      run: async (lead) => {
+        const dir = path.join(process.cwd(), ".data");
+        await fs.mkdir(dir, { recursive: true });
+        await fs.appendFile(path.join(dir, "leads.jsonl"), JSON.stringify(lead) + "\n");
+      },
+    });
+  }
+
+  // Non-critical: automation that follows up after a lead is safely stored.
+  if (process.env.AI_CALLING_WEBHOOK_URL) {
+    const url = process.env.AI_CALLING_WEBHOOK_URL;
+    sinks.push({
+      name: "ai_calling",
+      critical: false,
+      run: async (lead) => {
+        const body = { event: "lead.created", lead };
+        await postJson(url, body, signed(body));
+      },
+    });
+  }
+
+  if (
+    process.env.WHATSAPP_CLOUD_TOKEN &&
+    process.env.WHATSAPP_CLOUD_PHONE_NUMBER_ID &&
+    process.env.WHATSAPP_CLOUD_TEMPLATE_NAME
+  ) {
+    sinks.push({
+      name: "whatsapp_cloud",
+      critical: false,
+      run: async (lead) => {
+        await postJson(
+          `https://graph.facebook.com/v21.0/${process.env.WHATSAPP_CLOUD_PHONE_NUMBER_ID}/messages`,
+          {
+            messaging_product: "whatsapp",
+            to: `91${lead.mobile}`,
+            type: "template",
+            template: {
+              name: process.env.WHATSAPP_CLOUD_TEMPLATE_NAME,
+              language: { code: process.env.WHATSAPP_CLOUD_TEMPLATE_LANG || "en" },
+              components: [{ type: "body", parameters: [{ type: "text", text: lead.fullName.split(" ")[0] }] }],
+            },
+          },
+          { Authorization: `Bearer ${process.env.WHATSAPP_CLOUD_TOKEN}` },
+        );
+      },
+    });
+  }
+
+  return sinks;
+}
+
+export function integrationStatus() {
+  const sinks = buildSinks();
+  return {
+    critical: sinks.filter((s) => s.critical).map((s) => s.name),
+    auxiliary: sinks.filter((s) => !s.critical).map((s) => s.name),
+    sharedStore: Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN),
+    metaCapi: Boolean(process.env.META_CAPI_TOKEN && process.env.NEXT_PUBLIC_META_PIXEL_ID),
+  };
+}
+
+/* ───────────────────────────── Meta Conversions API ───────────────────────────── */
+
+export async function sendMetaCapiLead(args: {
+  eventId: string;
+  sourceUrl: string;
+  ip: string;
+  ua: string;
+  fbp?: string;
+  fbc?: string;
+  program: string;
+  type: string;
+}) {
+  const pixel = process.env.NEXT_PUBLIC_META_PIXEL_ID;
+  const token = process.env.META_CAPI_TOKEN;
+  if (!pixel || !token) return;
+  // No raw personal information is sent: only technical identifiers the user's browser already shared with Meta.
+  const body: Record<string, unknown> = {
+    access_token: token,
+    data: [
+      {
+        event_name: "Lead",
+        event_time: Math.floor(Date.now() / 1000),
+        event_id: args.eventId,
+        action_source: "website",
+        event_source_url: args.sourceUrl,
+        user_data: {
+          client_ip_address: args.ip,
+          client_user_agent: args.ua,
+          ...(args.fbp ? { fbp: args.fbp } : {}),
+          ...(args.fbc ? { fbc: args.fbc } : {}),
+        },
+        custom_data: { content_name: args.program, lead_type: args.type },
+      },
+    ],
+  };
+  if (process.env.META_CAPI_TEST_EVENT_CODE) body.test_event_code = process.env.META_CAPI_TEST_EVENT_CODE;
+  await postJson(`https://graph.facebook.com/v21.0/${pixel}/events`, body);
+}
+
+/* ───────────────────────────── main pipeline ───────────────────────────── */
+
+export async function rateLimit(ip: string, scope = "lead"): Promise<boolean> {
+  const [short, long] = await Promise.all([
+    hit(`rl:${scope}:10m:${ip}`, 600),
+    hit(`rl:${scope}:1h:${ip}`, 3600),
+  ]);
+  return short <= 6 && long <= 20;
+}
+
+/**
+ * Accepts a lead only after at least one critical sink (Sheets / CRM webhook / email / dev file) confirms receipt.
+ * Duplicates (same mobile + programme within 24h) are acknowledged without re-delivering or re-converting.
+ */
+export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<ProcessResult> {
+  const sinks = buildSinks();
+  const critical = sinks.filter((s) => s.critical);
+  if (critical.length === 0) {
+    return {
+      ok: false,
+      status: 503,
+      code: "NOT_CONFIGURED",
+      message: "Online enquiries are not enabled yet. Please contact the admissions team directly.",
+    };
+  }
+
+  const dedupeKey = `dup:${sha(`${lead.mobile}|${lead.program.toLowerCase()}|${lead.type === "scholarship" ? "s" : "e"}`)}`;
+  const idemKey = idempotencyKey ? `idem:${idempotencyKey}` : null;
+
+  if (idemKey) {
+    const prior = await setIfAbsent(idemKey, lead.leadId, 3600);
+    if (prior) return { ok: true, status: 200, leadId: prior, duplicate: true };
+  }
+  const existing = await setIfAbsent(dedupeKey, lead.leadId, 24 * 3600);
+  if (existing) return { ok: true, status: 200, leadId: existing, duplicate: true };
+
+  const results = await Promise.allSettled(critical.map((s) => s.run(lead)));
+  const delivered = critical.filter((_, i) => results[i].status === "fulfilled").map((s) => s.name);
+  results.forEach((r, i) => {
+    if (r.status === "rejected") console.error(`[lead] sink ${critical[i].name} failed:`, (r.reason as Error)?.message);
+  });
+
+  if (delivered.length === 0) {
+    // Free the dedupe slots so the student can retry.
+    await Promise.allSettled([del(dedupeKey), idemKey ? del(idemKey) : Promise.resolve()]);
+    return {
+      ok: false,
+      status: 502,
+      code: "DELIVERY_FAILED",
+      message: "We could not save your enquiry just now. Please try again in a moment or message us on WhatsApp.",
+    };
+  }
+
+  // Follow-up automations run after the lead is safely stored; failures never block the student.
+  const aux = sinks.filter((s) => !s.critical);
+  const auxResults = await Promise.allSettled(aux.map((s) => s.run(lead)));
+  auxResults.forEach((r, i) => {
+    if (r.status === "rejected") console.error(`[lead] aux ${aux[i].name} failed:`, (r.reason as Error)?.message);
+  });
+
+  return { ok: true, status: 200, leadId: lead.leadId, duplicate: false, delivered };
+}
