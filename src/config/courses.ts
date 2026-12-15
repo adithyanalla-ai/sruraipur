@@ -159,3 +159,17 @@ export const courses: Course[] = [
 ];
 
 export const programOptions = [...courses.map((c) => c.name), "Not sure yet"];
+
+/**
+ * One-line category summaries for the programme cards. They only restate what the course descriptions above already say
+ * (no durations, eligibility, specialisations or fees are claimed).
+ */
+export const categoryBlurb: Record<CourseCategory, string> = {
+  "Engineering & Technology": "Practical, industry-oriented engineering education from undergraduate to postgraduate level.",
+  "Computer Applications": "Computing, programming and software development for careers in technology.",
+  Pharmacy: "Pathways into pharmaceutical sciences and healthcare, from diploma to degree.",
+  Education: "Professional teacher education and physical education for aspiring educators and coaches.",
+  Optometry: "Vision care and eye-health sciences, from undergraduate study to clinical specialisation.",
+  "Yoga & Wellness": "Undergraduate and postgraduate study in yoga and wellness.",
+  "Other Academic Programs": "More faculties and programmes are being added from verified university data.",
+};

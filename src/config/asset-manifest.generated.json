@@ -1,0 +1,201 @@
+{
+ "hero-campus": {
+  "src": "/images/hero/hero-campus.webp",
+  "width": 1448,
+  "height": 1086,
+  "bytes": 296894,
+  "originalBytes": 2763783,
+  "blurDataURL": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwAgCdASoQAAwAA4BaJZgCdAEfmf+cUSfaAADiB99cSnBMVyuMsTVMbDlcrg9E1C38yDdXZxh/MT3vKk7r0HLMG+i2NmEAqCsmCKpQUPnWRzOrS1pAgqWEQ1cDKiR6AAA="
+ },
+ "student-aspiration": {
+  "src": "/images/admissions/student-aspiration.webp",
+  "width": 960,
+  "height": 1200,
+  "bytes": 82078,
+  "originalBytes": 2237447,
+  "blurDataURL": "data:image/webp;base64,UklGRrAAAABXRUJQVlA4IKQAAABwBACdASoQABQAPu1iqU2ppaQiMAgBMB2JZACdAYu4o/TemwOyffU6TuocGAD+78a9cMeJRdibxBlrsuKMOjvq2wKKkblaL5Q0pgR40YGUaaYhYH9VELTYV9THsLP90uA7XYi5eV/tnX+kgozoGTdcRVWTy7cEb6utnI8B/get34dEFI2njQg4C/s0qH2JsdXKiVCeFfqcLHuAGkkWs8iQtFBAAA=="
+ },
+ "admission-counselling": {
+  "src": "/images/admissions/admission-counselling.webp",
+  "width": 1200,
+  "height": 900,
+  "bytes": 78264,
+  "originalBytes": 2056091,
+  "blurDataURL": "data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAAAwAgCdASoQAAwAA4BaJbACdAYtVzF/CwZMAAD5aEVLwQkZ9FgU5fIUOLZh3d2Ec5aagkFcN6rXKkqnM0M+/KxEjgGysE5vHGeTOsivLNc0bhO9vAlMSABI5kZ1JkejLYaFnDmCvqDrW2pt0OEXKlosL/+oMNrtYAA="
+ },
+ "scholarship-student": {
+  "src": "/images/admissions/scholarship-student.webp",
+  "width": 960,
+  "height": 1200,
+  "bytes": 73462,
+  "originalBytes": 2127045,
+  "blurDataURL": "data:image/webp;base64,UklGRqIAAABXRUJQVlA4IJYAAABwBACdASoQABQAPu1iqU2ppaQiMAgBMB2JbACdMoR3AB8VrESO4ria/QmmoAD+6pD/h3rDNotEfKX3O1ExKUjOmcbFL+F7e6ZKLWtez9QN+zV2dUlIzXVwTSx29SYYfAFmalN/1I6JcR2LYkP7tJY/5Tz81zU3bEI9Cd76tonoRHvYncUJImLyMdFoJAnMpvttuvJgAAA="
+ },
+ "parent-confidence": {
+  "src": "/images/admissions/parent-confidence.webp",
+  "width": 1280,
+  "height": 853,
+  "bytes": 117068,
+  "originalBytes": 2403401,
+  "blurDataURL": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAwAgCdASoQAAsAA4BaJbACdAYuHMQpEWtkAAD5adR9x4xoA/uDqF9IJvFKCJKfhnVqF48bQy1GUFOy9jXJ6iKiV7S3epTYw4QoOUdjeAacZp9Kpwhn3UkMCyy+FEic6xmFW0vesXpVoMgAAAA="
+ },
+ "graduation-achievement": {
+  "src": "/images/admissions/graduation-achievement.webp",
+  "width": 1280,
+  "height": 853,
+  "bytes": 143546,
+  "originalBytes": 2552733,
+  "blurDataURL": "data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAACQAgCdASoQAAsAA4BaJbACdG1/GlWYIS35WJggwAD+Bb1tgpt0jcuzCYKV6OMnXm6IzjYOaHhajQEWgqaSob2W5pYtp88wgCkkw6je//z3Qd/PksLLxi30I/G8S7k8HKAmkf6r01SG1WuLv47AhiyncT2853s40aBBdIAA"
+ },
+ "course-engineering": {
+  "src": "/images/courses/course-engineering.webp",
+  "width": 960,
+  "height": 720,
+  "bytes": 82634,
+  "originalBytes": 2250090,
+  "blurDataURL": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAABwAgCdASoQAAwAA4BaJaACdAYq1nBTP6dZ7LgAAP625sj1Vf3WA9r/sHcsZe4QMJ/tiZsIHr+kntH5GtYJvU9EUGgBEmmsU/LMfjY6Wn5HKsodCDHN6FJ4nYClhhMLf53YQcydfH/Ud9ZI4AA="
+ },
+ "course-computer-applications": {
+  "src": "/images/courses/course-computer-applications.webp",
+  "width": 960,
+  "height": 720,
+  "bytes": 67058,
+  "originalBytes": 2124464,
+  "blurDataURL": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAABQAgCdASoQAAwAA4BaJbACdAYvDyScGUd1sgAA/uJxU/R8BlodR01ZnZ8Hy49x0xbSKL9Kl7YsDP7JlcH6WY3qbO14t7lMYITVNR/TkmhU8NRgxvDP1jeWnyzntIG0HLLHplplGbeM2Z7tgpkr6obsCaAAAA=="
+ },
+ "course-pharmacy": {
+  "src": "/images/courses/course-pharmacy.webp",
+  "width": 960,
+  "height": 720,
+  "bytes": 76368,
+  "originalBytes": 2189008,
+  "blurDataURL": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAAAQAgCdASoQAAwAA4BaJQBOgMXI7Xizi1DQAP638mladjo7dg429n9R7c3CqYTWreeR++EWh7ty8o5bOUr7eY3DRHOeypXGTST8QN3/nUm9nAKRNIy8OpGQb4qCXbIf+ltzKtAbHprIerRJLGazkgAA"
+ },
+ "course-education": {
+  "src": "/images/courses/course-education.webp",
+  "width": 960,
+  "height": 720,
+  "bytes": 63814,
+  "originalBytes": 2083896,
+  "blurDataURL": "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAABQAgCdASoQAAwAA4BaJbACdAYvXtSszx2ZVVAA/uhzcjw2xJkwT2KPuX9/T3z4xtjOD5G3j+0Cws7Ev451aUIxKJZtFC/vL8khTAEOC4pag2pBCeDzDMjEFtTbE7kM2/5c6lkP2pdZwtPOAgAAAA=="
+ },
+ "course-optometry": {
+  "src": "/images/courses/course-optometry.webp",
+  "width": 960,
+  "height": 720,
+  "bytes": 62074,
+  "originalBytes": 2047092,
+  "blurDataURL": "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAAAwAgCdASoQAAwAA4BaJZACdAYubnTyEdugAAD+sj8BSpqausFCp+cXdIFMJ7GHOakkO4+8ugCQrOOcQnFdQDpLtnpc/F5n+nXmGbf+RO4fQSy+3NtOHuSkoa4LFt3rX2Eb3jYqKQyVtKUzRPwAAA=="
+ },
+ "course-yoga": {
+  "src": "/images/courses/course-yoga.webp",
+  "width": 960,
+  "height": 720,
+  "bytes": 133598,
+  "originalBytes": 2733537,
+  "blurDataURL": "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAAAwAgCdASoQAAwAA4BaJbACdAYu5np2IBWZAAD+3agClQTbVkvtE0eu2qb8VKo77aGIHVCM61fkZhHybyPvtve4Cw8/rppc2xcCeNJPHY/Aqi/LiHB2k00/XiKQDFafxxmuHV3SZZhecrjEV+zAAA=="
+ },
+ "campus-library": {
+  "src": "/images/campus/campus-library.webp",
+  "width": 1280,
+  "height": 853,
+  "bytes": 126888,
+  "originalBytes": 2360871,
+  "blurDataURL": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAABQAgCdASoQAAsAA4BaJZAC7AYubnx/pldLvoAAzjHlZFYZ5OJFZ2mEdETbkWcqG0GNUcRbl++13qa2FRl17rjpbMbK0AycKvX1P5KnDkO1crv9KzAAdFgdghNWuVj5njIOvnOWqruVZzFbfAx7fkAA"
+ },
+ "campus-classroom": {
+  "src": "/images/campus/campus-classroom.webp",
+  "width": 1280,
+  "height": 960,
+  "bytes": 76548,
+  "originalBytes": 1965481,
+  "blurDataURL": "data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAACQAgCdASoQAAwAA4BaJbACdH8I/+Hjmga4qpECgAD+8JMRdV08aQ5+CjGxqxBctIpWWPRM30jCMg4VUz0DewXBqELpUbgwZx8NlKzsnam3NvpOB6+/C4Xuzxhqsojdn+vzd55aebH+/uQGSL3psFDHqaTEBYc6omqGLGAA"
+ },
+ "campus-research": {
+  "src": "/images/campus/campus-research.webp",
+  "width": 1280,
+  "height": 960,
+  "bytes": 111148,
+  "originalBytes": 2224376,
+  "blurDataURL": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADwAQCdASoQAAwAA4BaJQBOgMW0WWVZNwAA/u5Yd2NrqePh+n1KPmlv3jODa+a7Um2EpdBvP3sK1P/9yumhCQh2BCa8i0oq4Uk1Cgozkjkk1azzHOogAA=="
+ },
+ "campus-hostel": {
+  "src": "/images/campus/campus-hostel.webp",
+  "width": 1280,
+  "height": 960,
+  "bytes": 107760,
+  "originalBytes": 2180426,
+  "blurDataURL": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAABQAgCdASoQAAwAA4BaJaACdAYu5TSLRQrLtAAA/CE+1PR5dBB//OLT4Ua78QzrY66vLTuiipg3oANQ0fDrY2XDbdKeekgh+ogVPNyBJiAVJO/yRoXLzCmPjXHmZdMYiMxSesGFiAAAAA=="
+ },
+ "campus-sports": {
+  "src": "/images/campus/campus-sports.webp",
+  "width": 1280,
+  "height": 960,
+  "bytes": 114490,
+  "originalBytes": 2194835,
+  "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAQAgCdASoQAAwAA4BaJbACdAYstjvDcIAAAP64DNDWgqZjn/LcvccIk2Oy3Zps/Hmwx6XdXPklXat0h5jHuzE9OljDc1nLgjg56drVrlI+/8PYO4sfE3t6n8+FNXpmW6Riyj8PAj4DAAAA"
+ },
+ "campus-cultural": {
+  "src": "/images/campus/campus-cultural.webp",
+  "width": 1280,
+  "height": 960,
+  "bytes": 172798,
+  "originalBytes": 2450578,
+  "blurDataURL": "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAADQAQCdASoQAAwAA4BaJbACdLoAAhRsIAD+Oti2XHub7vO/hDE4tWMIgeKvGxX1ybfmi7SU1GlkInQ7pqxCq//4DBr6keEoBlmhaysvl2TGyLKTB/dABL8iuCx/1e49oo19qDXkQAA="
+ },
+ "campus-student-life": {
+  "src": "/images/campus/campus-student-life.webp",
+  "width": 1280,
+  "height": 853,
+  "bytes": 128316,
+  "originalBytes": 2449195,
+  "blurDataURL": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAABQAgCdASoQAAsAA4BaJQBOkBswSZQir0tzjVAA/sozQoMGYvrs+z3N+ReV0xx8ce15tCQ0uTCUfexNpjrVdM7ghYloPFUTCo8pfOtEXfcYolcvGBirBg7uxrk3PM7C3AT+zpHnURBu/jpUvq0GwbAqPlpECQAA"
+ },
+ "campus-architecture": {
+  "src": "/images/campus/campus-architecture.webp",
+  "width": 1400,
+  "height": 788,
+  "bytes": 180742,
+  "originalBytes": 2517980,
+  "blurDataURL": "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAADwAQCdASoQAAkAA4BaJbACdAEPUtXEXbAA+Nmie2chZo1FQiKj69m7jnZZ2ZVM4ZruatoplMrskundRCp0o28l374JSMnSnudgI+rlhZknHJ4++tPquoiAASJ3J8gA"
+ },
+ "placement-drive": {
+  "src": "/images/careers/placement-drive.webp",
+  "width": 1280,
+  "height": 853,
+  "bytes": 84394,
+  "originalBytes": 2206283,
+  "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAABwAgCdASoQAAsAA4BaJbACdAYtpq3+73KuhwgAAPzZNZeTLaOmeE6N9tHyPzplI/8Dt1m61QdEn4969PSjcwNRoLS83saildJZKp/DMpeAfpcQfJ+30twFIy7/l6c/XT3Pb4Vom9F5SAAA"
+ },
+ "career-mentorship": {
+  "src": "/images/careers/career-mentorship.webp",
+  "width": 1280,
+  "height": 960,
+  "bytes": 81544,
+  "originalBytes": 2056862,
+  "blurDataURL": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAABwAgCdASoQAAwAA4BaJbACdAYsPnM+HOqoX78AAP7YIrHkuDCp2rIp8tRC1q9AXK1/z5PKyPW/fASlHY/rybH37VLyklDPKzvjnE5S+X9+UHy2o2Sz99NlY8DxYbQqNR5hzf2qkSuCSUWi3BJBlFXw4JgkIAAA"
+ },
+ "innovation-project": {
+  "src": "/images/careers/innovation-project.webp",
+  "width": 1280,
+  "height": 853,
+  "bytes": 134676,
+  "originalBytes": 2492521,
+  "blurDataURL": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAADwAQCdASoQAAsAA4BaJYgCdADbZoUQpSAA/thnbB7cXlfjjPgStHSHgnYnI9iqxHolCV5+Wgp003BJtNjqLT179hXaw7cfBfFlYdD1vtLsZD163VHDKdaBRs31i2j9LqZ4QurWcYKvjhnhd17pqb5TUTAAAA=="
+ },
+ "brand-cta-background": {
+  "src": "/images/brand/brand-cta-background.webp",
+  "width": 1600,
+  "height": 900,
+  "bytes": 24178,
+  "originalBytes": 1440272,
+  "blurDataURL": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAAAQAgCdASoQAAkAA4BaJbACdLoAAnYHKvCAAMvyj8pHA7RQN/YTwZegl2VVz3BTqF+jubLn/w1BLLhKc6DdUIe//LgR32ABUvpNFZhJAAA="
+ },
+ "sru-logo": {
+  "src": "/images/brand/sru-logo.webp",
+  "width": 512,
+  "height": 512,
+  "bytes": 47148,
+  "originalBytes": 137430
+ }
+}

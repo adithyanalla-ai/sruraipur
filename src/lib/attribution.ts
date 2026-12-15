@@ -1,5 +1,17 @@
 "use client";
-import type { Attribution } from "./schemas";
+export interface Attribution {
+  source?: string;
+  campaign?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
+  utm_term?: string;
+  gclid?: string;
+  fbclid?: string;
+  landingPath?: string;
+  referrer?: string;
+}
 
 const KEY = "sru_attr_v1";
 const PARAMS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"] as const;

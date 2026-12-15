@@ -1,18 +1,14 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
-import type { Assets } from "@/lib/assets";
+import type { LeadIntent } from "@/lib/leads/types";
 import { EnquiryForm } from "@/components/forms/EnquiryForm";
 import { ScholarshipForm } from "@/components/forms/ScholarshipForm";
 import { track } from "@/lib/tracking";
 import { EVENTS } from "@/config/analytics";
 
-/* ── Assets ─────────────────────────────────────────────── */
-const AssetsCtx = createContext<Assets>({ gallery: {} });
-export const useAssets = () => useContext(AssetsCtx);
-
 /* ── Enquiry modal / selected programme ─────────────────── */
-export type Intent = "enquiry" | "counselling" | "scholarship" | "brochure";
+export type Intent = LeadIntent;
 interface OpenOpts {
   intent?: Intent;
   program?: string;
@@ -32,13 +28,15 @@ export function useEnquiry() {
 }
 
 const COPY: Record<Intent, { title: string; sub: string }> = {
+  course: { title: "Get Guidance on Your Chosen Program", sub: "Share a few details and a counsellor will call you about this program, its eligibility, fees and scholarships." },
+  parent: { title: "Speak With an Admission Counsellor", sub: "Parents and students are both welcome. Ask anything about courses, campus, fees and scholarships." },
   enquiry: { title: "Get Admission Guidance", sub: "Share a few details and a counsellor will call you about courses, eligibility, fees and scholarships." },
   counselling: { title: "Schedule a Counselling Call", sub: "Parents and students are both welcome. Tell us when you are free and we will call you." },
   scholarship: { title: "Check Scholarship Opportunities", sub: "Tell us about your academic record. Eligibility is confirmed by the university." },
   brochure: { title: "Request the University Brochure", sub: "Share your details and our team will send the brochure and answer any questions." },
 };
 
-export function Providers({ assets, children }: { assets: Assets; children: React.ReactNode }) {
+export function Providers({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<{ open: boolean; intent: Intent; section?: string }>({ open: false, intent: "enquiry" });
   const [selectedProgram, setSelectedProgram] = useState("");
   const lastFocus = useRef<HTMLElement | null>(null);
@@ -56,7 +54,8 @@ export function Providers({ assets, children }: { assets: Assets; children: Reac
     (o: OpenOpts = {}) => {
       lastFocus.current = document.activeElement as HTMLElement;
       if (o.program) selectProgram(o.program, o.section);
-      setState({ open: true, intent: o.intent ?? "enquiry", section: o.section });
+      // A programme-specific enquiry is recorded as a course enquiry unless the caller says otherwise.
+      setState({ open: true, intent: o.intent ?? (o.program ? "course" : "enquiry"), section: o.section });
     },
     [selectProgram],
   );
@@ -68,12 +67,10 @@ export function Providers({ assets, children }: { assets: Assets; children: Reac
   const api = useMemo(() => ({ open, close, selectedProgram, selectProgram }), [open, close, selectedProgram, selectProgram]);
 
   return (
-    <AssetsCtx.Provider value={assets}>
-      <EnquiryCtx.Provider value={api}>
-        {children}
-        {state.open && <EnquiryModal intent={state.intent} program={selectedProgram} onClose={close} />}
-      </EnquiryCtx.Provider>
-    </AssetsCtx.Provider>
+    <EnquiryCtx.Provider value={api}>
+      {children}
+      {state.open && <EnquiryModal intent={state.intent} program={selectedProgram} onClose={close} />}
+    </EnquiryCtx.Provider>
   );
 }
 
@@ -125,14 +122,14 @@ function EnquiryModal({ intent, program, onClose }: { intent: Intent; program: s
         <button onClick={onClose} aria-label="Close enquiry form" className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink transition hover:border-orange hover:text-crimson">
           <X size={20} />
         </button>
-        <p className="eyebrow">Admissions {2027}</p>
+        <p className="eyebrow">Admissions 2027</p>
         <h2 id="enquiry-modal-title" className="mt-2 pr-12 text-2xl font-bold tracking-tight sm:text-3xl">{copy.title}</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">{copy.sub}</p>
         <div className="mt-6">
           {intent === "scholarship" ? (
             <ScholarshipForm idPrefix="modal-sch" defaultProgram={program} />
           ) : (
-            <EnquiryForm idPrefix="modal-enq" intent={intent} defaultProgram={program} compact />
+            <EnquiryForm idPrefix="modal-enq" intent={intent} defaultProgram={program} />
           )}
         </div>
       </div>

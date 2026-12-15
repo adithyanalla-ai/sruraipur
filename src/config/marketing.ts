@@ -81,20 +81,6 @@ export const processSteps = [
   { title: "Confirm Your Admission", body: "Complete verification and admission formalities according to university requirements." },
 ];
 
-/** Gallery slots. A slot shows its photo when /public/campus/<file> exists; otherwise a typographic tile. */
-export const gallerySlots = [
-  { key: "campus", label: "University campus", file: "campus", span: "col-span-2 row-span-2", confirmed: true },
-  { key: "library", label: "Central library", file: "library", span: "", confirmed: true },
-  { key: "classrooms", label: "Smart classrooms", file: "classrooms", span: "", confirmed: true },
-  { key: "labs", label: "Research laboratories", file: "labs", span: "row-span-2", confirmed: true },
-  { key: "sports", label: "Sports facilities", file: "sports", span: "", confirmed: true },
-  { key: "activities", label: "Student activities", file: "activities", span: "", confirmed: true },
-  { key: "cultural", label: "Cultural events", file: "cultural", span: "", confirmed: true },
-  { key: "transport", label: "Transportation", file: "transport", span: "", confirmed: true },
-  /** Hidden until SRU confirms residential facilities and supplies photographs. */
-  { key: "hostel", label: "Residential facilities", file: "hostel", span: "", confirmed: false },
-];
-
 /** Optional authentic campus tour video (YouTube/Vimeo embed URL or direct .mp4). Leave empty to hide. */
 export const campusTourVideo = {
   url: "",
