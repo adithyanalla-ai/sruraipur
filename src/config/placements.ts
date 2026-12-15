@@ -4,8 +4,6 @@
  */
 export const placementsConfig = {
   showUnverified: true,
-  disclaimer:
-    "Placement figures are university-reported and indicative of past batches only. They are not a guarantee of any individual student's outcome.",
 };
 
 export interface PlacementStat {
@@ -19,13 +17,7 @@ export const placementStats: PlacementStat[] = [
   {
     value: "₹42 LPA",
     label: "Highest package",
-    note: "University-reported, 2024 batch.",
-    verified: false,
-  },
-  {
-    value: "₹8.6 LPA",
-    label: "Reported average package",
-    note: "University-reported. Period and calculation basis to be confirmed before publication.",
+    note: "University-reported, 2024 batch. Outcomes vary.",
     verified: false,
   },
   {

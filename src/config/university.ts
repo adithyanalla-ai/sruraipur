@@ -61,5 +61,4 @@ export const trustStats = [
   { value: 180, suffix: "+", label: "Recruiters" },
 ];
 
-export const statsSourceNote =
-  "University-reported figures. Subject to confirmation by the university before publication.";
+export const statsSourceNote = "Source: university-reported figures.";
