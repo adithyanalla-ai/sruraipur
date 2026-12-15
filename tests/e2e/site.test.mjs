@@ -160,7 +160,7 @@ for (const [w, h] of [[360, 740], [375, 812], [390, 844], [414, 896], [430, 932]
 {
   const { page, ctx, sent, consoleLogs } = await newPage({ width: 1440, height: 900 }, "/?utm_source=meta&utm_medium=paid_social&utm_campaign=adm27&utm_content=reel1&utm_term=btech");
   await page.evaluate(() => document.getElementById("enquiry-form").scrollIntoView());
-  await page.click("#main-name"); // start timer
+  await page.waitForTimeout(1200);
   await page.click('#enquiry-form button[type="submit"]');
   await page.waitForTimeout(600);
   const errs = await page.$$eval('#enquiry-form [role="alert"]', (e) => e.map((x) => x.textContent));
@@ -249,6 +249,7 @@ for (const [w, h] of [[360, 740], [375, 812], [390, 844], [414, 896], [430, 932]
 {
   const { page, ctx, sent } = await newPage();
   await page.evaluate(() => document.getElementById("enquiry-form").scrollIntoView());
+  await page.waitForTimeout(1500);
   await fillMain(page); await page.check("#main-consent");
   await page.click('#enquiry-form button[type="submit"]');
   await page.waitForTimeout(400);
