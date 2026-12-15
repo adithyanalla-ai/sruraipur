@@ -332,7 +332,7 @@ for (const [w, h] of [[360, 740], [375, 812], [390, 844], [414, 896], [430, 932]
 {
   const { page, ctx } = await newPage();
   const links = await page.$$eval("footer a[href]", (a) => a.map((x) => x.getAttribute("href")));
-  check("Footer has Privacy, Terms and official website links", links.includes("/privacy") && links.includes("/terms") && links.some((l) => l.includes("sruraipur.ac.in")));
+  check("Footer has Privacy, Terms, Instagram and email links", links.includes("/privacy") && links.includes("/terms") && links.includes("https://www.instagram.com/sruraipurofficial/") && links.includes("mailto:sruraipurofficial@gmail.com"));
   const emblem = await page.$eval('footer img[alt*="emblem"]', (i) => i.currentSrc);
   check("Footer uses the supplied emblem", emblem.includes("sru-logo"));
   const hdr = await page.$eval('header img[alt*="emblem"]', (i) => i.currentSrc);
