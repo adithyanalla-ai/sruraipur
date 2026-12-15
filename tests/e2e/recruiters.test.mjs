@@ -47,7 +47,7 @@ for (const [w, h] of [[360, 740], [390, 844], [430, 932], [768, 1024], [1024, 76
   check(`${w}px: no horizontal scroll`, d.ow <= 0, String(d.ow));
   check(`${w}px: heading is OUR RECRUITERS`, d.heading === "Our Recruiters", d.heading);
   check(`${w}px: old heading, implementation note and disclaimers gone`, !/reported by the university|Logos are shown only after|Selected visuals are illustrative|Illustrative image|not an actual SRU/i.test(d.body));
-  check(`${w}px: placement outcome clarification kept`, /not a\s+guarantee of any individual student/i.test(d.body));
+  check(`${w}px: concise placement qualifier kept (batch year, outcomes vary)`, /2024 batch\. Outcomes vary/i.test(d.body));
   check(`${w}px: no console errors / failed requests`, errors.length === 0 && failed.length === 0, [...errors, ...failed].join(" | "));
   if (w === 1440) {
     for (const n of NAMES) check(`Logo alt present: ${n}`, d.alts.includes(`${n} logo`));

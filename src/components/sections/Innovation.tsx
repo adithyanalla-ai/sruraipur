@@ -30,7 +30,6 @@ export function Innovation() {
               </Reveal>
             ))}
           </ul>
-          <p className="mt-2 text-xs leading-relaxed text-muted">Availability of specific labs, workspaces and support services varies by programme and is confirmed by the university.</p>
           <Reveal className="mt-6">
             <EnquireButton section="innovation">Talk to a Counsellor About Innovation</EnquireButton>
           </Reveal>

@@ -8,7 +8,6 @@ import { placementStats, placementsConfig, testimonials, successStories } from "
 
 export function Placements() {
   const stats = placementStats.filter((s) => s.verified || placementsConfig.showUnverified);
-  const anyUnverified = stats.some((s) => !s.verified);
 
   return (
     <section id="placements" aria-labelledby="placements-title" className="section-y overflow-hidden bg-white">
@@ -35,7 +34,7 @@ export function Placements() {
 
           {stats.length > 0 && (
             <Reveal className="mt-8">
-              <dl className="grid gap-6 border-y border-line py-7 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-line">
+              <dl className="grid gap-6 border-y border-line py-7 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-line">
                 {stats.map((s, i) => (
                   <div key={s.label} className={`flex flex-col-reverse justify-end sm:px-5 ${i === 0 ? "sm:pl-0" : ""}`}>
                     <dt className="mt-2 text-[13px] font-semibold leading-snug text-muted">
@@ -44,15 +43,10 @@ export function Placements() {
                     </dt>
                     <dd className="m-0 whitespace-nowrap text-[clamp(1.6rem,2.5vw,2.1rem)] font-extrabold leading-none tracking-tight">
                       <span className="gradient-text">{s.value}</span>
-                      {!s.verified && <span className="align-super text-base text-muted" aria-hidden="true">*</span>}
                     </dd>
                   </div>
                 ))}
               </dl>
-              <p className="mt-3 text-xs leading-relaxed text-muted">
-                {anyUnverified && "* "}
-                {placementsConfig.disclaimer} Highest-package figures describe a past batch and are not an expected salary.
-              </p>
             </Reveal>
           )}
 

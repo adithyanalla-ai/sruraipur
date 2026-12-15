@@ -7,9 +7,6 @@ import { images } from "@/config/assets";
 import { parentPoints } from "@/config/marketing";
 import { recognitions } from "@/config/recognition";
 
-const recognitionNote = parentPoints.find((p) => p.title === "University recognition");
-const gridPoints = parentPoints.filter((p) => p !== recognitionNote);
-
 export function Parents() {
   return (
     <section id="parents" aria-labelledby="parents-title" className="section-y bg-white">
@@ -41,7 +38,7 @@ export function Parents() {
         </div>
 
         <ul className="mt-10 grid gap-x-10 border-t border-line sm:grid-cols-2 lg:mt-14 lg:grid-cols-3">
-          {gridPoints.map((p, i) => (
+          {parentPoints.map((p, i) => (
             <Reveal as="li" key={p.title} delay={(i % 3) * 0.05} className="border-b border-line py-5">
               <div className="flex gap-3.5">
                 <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-orange/10 text-orange"><Check size={15} aria-hidden="true" /></span>
@@ -53,15 +50,6 @@ export function Parents() {
             </Reveal>
           ))}
         </ul>
-
-        {recognitionNote && (
-          <Reveal className="mt-6">
-            <p className="rounded-[16px] border border-line bg-ivory p-5 text-[14.5px] leading-relaxed text-muted">
-              <strong className="font-bold text-ink">{recognitionNote.title}. </strong>
-              {recognitionNote.body}
-            </p>
-          </Reveal>
-        )}
 
         {recognitions.length > 0 && (
           <Reveal className="mt-8">

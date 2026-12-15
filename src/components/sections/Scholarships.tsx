@@ -6,7 +6,7 @@ import { images } from "@/config/assets";
 
 const steps = [
   { t: "Share your academic details", d: "Tell us your qualification, percentage and the programme you are considering." },
-  { t: "The university reviews", d: "Scholarship availability and eligibility follow university policies." },
+  { t: "The university reviews", d: "Eligibility criteria apply." },
   { t: "A counsellor guides you", d: "You hear back with the options that may apply, before you decide." },
 ];
 
@@ -46,9 +46,6 @@ export function Scholarships() {
           <div className="mt-8">
             <EnquireButton intent="scholarship" section="scholarships" className="btn-primary w-full sm:w-auto">Check Scholarship Opportunities</EnquireButton>
           </div>
-          <p className="mt-5 max-w-lg border-l-2 border-gold pl-4 text-[13px] leading-relaxed text-muted">
-            Scholarship availability and eligibility are subject to university policies. No scholarship percentage or amount is promised on this page until confirmed by the university.
-          </p>
         </Reveal>
       </div>
     </section>

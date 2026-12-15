@@ -65,7 +65,6 @@ export const innovationItems = [
 ];
 
 export const parentPoints = [
-  { title: "University recognition", body: "Ask us for the recognition and approval status that applies to your specific programme, so you hear it course by course." },
   { title: "Academic guidance", body: "Counsellors explain courses, eligibility and pathways in plain language." },
   { title: "Campus facilities", body: "A 65-acre residential campus with library, labs and sports." },
   { title: "Scholarship opportunities", body: "Merit-based options, with clear eligibility from the university." },

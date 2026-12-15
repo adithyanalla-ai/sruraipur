@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
-import { Mail, Phone, Globe, MapPin } from "lucide-react";
+import { Instagram, Mail, Phone, MapPin } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { university, operator } from "@/config/university";
 import { contact } from "@/config/contact";
 import { courses } from "@/config/courses";
 import { useEnquiry } from "@/components/providers";
-import { FacebookIcon, InstagramIcon, YouTubeIcon, LinkedInIcon } from "@/components/ui/icons";
+import { FacebookIcon, YouTubeIcon, LinkedInIcon } from "@/components/ui/icons";
 import { track } from "@/lib/tracking";
 import { EVENTS } from "@/config/analytics";
 
@@ -14,7 +14,6 @@ export function Footer() {
   const { open } = useEnquiry();
   const socials = [
     { href: contact.social.facebook, label: "Facebook", Icon: FacebookIcon },
-    { href: contact.social.instagram, label: "Instagram", Icon: InstagramIcon },
     { href: contact.social.youtube, label: "YouTube", Icon: YouTubeIcon },
     { href: contact.social.linkedin, label: "LinkedIn", Icon: LinkedInIcon },
   ].filter((s) => s.href);
@@ -25,14 +24,22 @@ export function Footer() {
         <div>
           <Logo showLocation={false} emblemClass="h-14 w-14" />
           <p className="mt-5 flex items-center gap-2 text-sm text-muted"><MapPin size={16} aria-hidden="true" /> {university.address ? `${university.address.street}, ${university.address.locality}, ${university.address.postalCode}` : university.locationLabel}</p>
-          <a href={university.website} target="_blank" rel="noopener noreferrer" className="mt-2 flex items-center gap-2 text-sm font-semibold text-crimson hover:underline">
-            <Globe size={16} aria-hidden="true" /> sruraipur.ac.in
-          </a>
+          {contact.social.instagram && (
+            <a
+              href={contact.social.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram: @sruraipurofficial (opens in a new tab)"
+              className="mt-2 flex items-center gap-2 text-sm font-semibold text-crimson hover:underline"
+            >
+              <Instagram size={16} aria-hidden="true" /> @sruraipurofficial
+            </a>
+          )}
           {contact.phone && (
             <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="mt-2 flex items-center gap-2 text-sm hover:text-crimson"><Phone size={16} aria-hidden="true" /> {contact.phone}</a>
           )}
           {contact.email && (
-            <a href={`mailto:${contact.email}`} className="mt-2 flex items-center gap-2 text-sm hover:text-crimson"><Mail size={16} aria-hidden="true" /> {contact.email}</a>
+            <a href={`mailto:${contact.email}`} aria-label={`Email ${contact.email}`} className="mt-2 flex items-center gap-2 text-sm font-semibold text-crimson hover:underline"><Mail size={16} aria-hidden="true" /> {contact.email}</a>
           )}
           {socials.length > 0 && (
             <div className="mt-6 flex gap-2">
