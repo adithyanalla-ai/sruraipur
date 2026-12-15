@@ -301,7 +301,7 @@ for (const [w, h] of [[360, 740], [375, 812], [390, 844], [414, 896], [430, 932]
   check("Arrow key advances", await page.isVisible('[role="dialog"][aria-label*="Smart classrooms"]'));
   await page.click('button[aria-label="Previous image"]'); await page.click('button[aria-label="Previous image"]');
   check("Previous wraps to first", await page.isVisible('[role="dialog"][aria-label*="Campus architecture"]'));
-  check("Illustrative label shown in lightbox", (await page.textContent('[role="dialog"]')).includes("Illustrative image"));
+  check("Lightbox carries no per-image disclaimer", !/Illustrative image|not an actual SRU/i.test(await page.textContent('[role="dialog"]')));
   await page.keyboard.press("Escape");
   check("Lightbox closes with Escape", !(await page.$('[role="dialog"]')));
   await ctx.close();
