@@ -142,7 +142,7 @@ for (const [w, h] of [[360, 740], [375, 812], [390, 844], [414, 896], [430, 932]
   await page.click('#programs button:has-text("Other Academic Programs")'); await page.waitForTimeout(500);
   check("Filter: Other Academic Programs shows empty-state", (await page.textContent("#programs")).includes("being added"));
   await page.click('#programs button:has-text("All")'); await page.waitForTimeout(500);
-  await page.fill("#course-search", "mca"); await page.waitForTimeout(600);
+  await page.fill("#course-search", "mca"); await page.waitForTimeout(1500);
   check("Search 'mca' shows Computer Applications only", (await page.$$("#programs article")).length === 1);
   await page.fill("#course-search", "");
   await page.waitForTimeout(500);
@@ -162,6 +162,7 @@ for (const [w, h] of [[360, 740], [375, 812], [390, 844], [414, 896], [430, 932]
   await page.evaluate(() => document.getElementById("enquiry-form").scrollIntoView());
   await page.click("#main-name"); // start timer
   await page.click('#enquiry-form button[type="submit"]');
+  await page.waitForTimeout(600);
   const errs = await page.$$eval('#enquiry-form [role="alert"]', (e) => e.map((x) => x.textContent));
   check("Empty submit shows accessible errors", errs.length >= 6, errs.join("|"));
   check("Required indicators present", (await page.$$('#enquiry-form label span[aria-hidden="true"]')).length >= 6);

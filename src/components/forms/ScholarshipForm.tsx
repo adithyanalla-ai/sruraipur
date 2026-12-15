@@ -77,6 +77,7 @@ export function ScholarshipForm({ idPrefix, defaultProgram = "" }: { idPrefix: s
       onFocusCapture={() => {
         if (started.current) return;
         started.current = true;
+        startedAt.current = Date.now();
         track(EVENTS.formStart, { intent: "scholarship" }, "form-scholarship");
       }}
       className="space-y-5"

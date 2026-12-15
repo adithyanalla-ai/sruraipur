@@ -74,6 +74,7 @@ export function EnquiryForm({
   const onStart = () => {
     if (started.current) return;
     started.current = true;
+    startedAt.current = Date.now(); // anti-bot timer runs from first interaction
     track(EVENTS.formStart, { intent }, `form-${intent}`);
   };
 
