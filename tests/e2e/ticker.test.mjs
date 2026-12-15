@@ -59,7 +59,7 @@ for (const [w, h] of [[360, 740], [390, 844], [430, 932], [768, 1024], [1024, 76
   check(`${w}px: no per-image disclaimer text`, !/not an actual SRU facility|Illustrative image/i.test(txt));
   if (w === 1440 || w === 390) {
     check(`${w}px: Admissions Open 2027 label + status dot`, (await page.textContent("#top .status-label")).includes("Admissions Open 2027") && !!(await page.$("#top .status-label .status-dot")));
-    check(`${w}px: concise note under gallery`, (await page.textContent("#campus")).includes("Selected visuals are illustrative representations."));
+    check(`${w}px: no repeated disclaimer caption under gallery`, !(await page.textContent("#campus")).includes("illustrative representations"));
     check(`${w}px: final CTA says Admissions Open 2027`, (await page.textContent("#final-title >> xpath=ancestor::div[1]")).includes("Admissions Open 2027"));
   }
   await ctx.close();
