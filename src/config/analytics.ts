@@ -12,14 +12,15 @@ export const anyAnalyticsConfigured = Object.values(analytics).some(Boolean);
 
 /** Canonical event names used across the site (one place, so GTM triggers stay stable). */
 export const EVENTS = {
-  pageView: "landing_page_view",
-  courseSelect: "course_selection",
-  formStart: "enquiry_form_started",
-  leadSuccess: "generate_lead",
-  whatsappClick: "whatsapp_click",
-  counsellingRequest: "counselling_request",
+  pageView: "page_view",
+  viewProgram: "view_program",
+  courseSelect: "course_selected",
+  formStart: "form_started",
+  leadSuccess: "lead_submitted",
+  whatsappClick: "whatsapp_clicked",
+  counsellingRequest: "counselling_requested",
   scholarshipEnquiry: "scholarship_enquiry",
-  brochureRequest: "brochure_request",
-  applicationClick: "application_link_click",
+  brochureRequest: "brochure_requested",
+  applicationClick: "application_link_clicked",
 } as const;
 export type EventName = (typeof EVENTS)[keyof typeof EVENTS];

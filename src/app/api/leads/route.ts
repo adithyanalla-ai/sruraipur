@@ -1,12 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { submissionSchema, enquirySchema, scholarshipSchema, normaliseMobile } from "@/lib/schemas";
-import { acceptLead, newLeadId, rateLimit, sha, sendMetaCapiLead, type Lead } from "@/lib/server/pipeline";
+import { serverSubmissionSchema } from "@/lib/schemas";
+import { normaliseMobile } from "@/lib/leads/phone";
+import { acceptLead, rateLimit, sha, type Lead } from "@/lib/server/pipeline";
 
+/**
+ * Optional server pipeline. The browser only calls this when NEXT_PUBLIC_LEAD_DELIVERY=server.
+ * Default flow is browser → Formspree directly (see src/lib/leads/destinations.ts).
+ */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const json = (body: unknown, status = 200) =>
-  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 function clientIp(req: NextRequest) {
   return (req.headers.get("x-forwarded-for")?.split(",")[0] || req.headers.get("x-real-ip") || "0.0.0.0").trim();
@@ -14,24 +18,30 @@ function clientIp(req: NextRequest) {
 
 function sameOrigin(req: NextRequest) {
   const origin = req.headers.get("origin");
-  if (!origin) return true; // non-browser clients: still subject to every other check
+  if (!origin) return true; // non-browser clients are still subject to every other check
   try {
     const o = new URL(origin);
     const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
     if (o.host === host) return true;
     const site = process.env.NEXT_PUBLIC_SITE_URL;
-    if (site && new URL(site).host === o.host) return true;
-    return false;
+    return Boolean(site && new URL(site).host === o.host);
   } catch {
     return false;
   }
 }
 
+const TYPE_MAP = {
+  admission_enquiry: "enquiry",
+  course_enquiry: "enquiry",
+  parent_enquiry: "counselling",
+  counselling_request: "counselling",
+  scholarship_enquiry: "scholarship",
+  brochure_request: "brochure",
+} as const;
+
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return json({ ok: false, message: "Request not allowed." }, 403);
-
-  const len = Number(req.headers.get("content-length") || 0);
-  if (len > 12_000) return json({ ok: false, message: "Request too large." }, 413);
+  if (Number(req.headers.get("content-length") || 0) > 12_000) return json({ ok: false, message: "Request too large." }, 413);
 
   const ip = clientIp(req);
   if (!(await rateLimit(ip))) {
@@ -44,79 +54,43 @@ export async function POST(req: NextRequest) {
   } catch {
     return json({ ok: false, message: "Invalid request." }, 400);
   }
-
-  const parsed = submissionSchema.safeParse(raw);
-  if (!parsed.success) return json({ ok: false, message: "Invalid request." }, 400);
-  const sub = parsed.data;
-
-  // Honeypot: pretend success to bots without doing any work.
-  if (sub.hp) return json({ ok: true, leadId: "SRU27-ACCEPTED", duplicate: true });
-  // Humans need more than ~2 seconds to fill a form.
-  if (Date.now() - sub.startedAt < 2000) {
-    return json({ ok: false, message: "Please review your details and submit again." }, 400);
-  }
-
-  // Server-side validation with the same schemas as the browser.
-  const isScholarship = sub.type === "scholarship";
-  const result = isScholarship ? scholarshipSchema.safeParse(sub.fields) : enquirySchema.safeParse(sub.fields);
-  if (!result.success) {
-    const fieldErrors: Record<string, string> = {};
-    for (const issue of result.error.issues) fieldErrors[String(issue.path[0] ?? "form")] = issue.message;
-    return json({ ok: false, message: "Please correct the highlighted fields.", fieldErrors }, 422);
-  }
-  const f = result.data as Record<string, string | boolean | undefined>;
-  const a = sub.attribution;
-  const now = new Date().toISOString();
+  const parsed = serverSubmissionSchema.safeParse(raw);
+  if (!parsed.success) return json({ ok: false, message: "Please check your details and try again." }, 422);
+  const { payload: p, consentText } = parsed.data;
 
   const lead: Lead = {
-    leadId: newLeadId(),
+    leadId: p.submission_id,
     origin: "website",
-    type: sub.type,
-    fullName: String(f.fullName).replace(/\s+/g, " ").trim(),
-    mobile: normaliseMobile(String(f.mobile)),
-    state: f.state as string | undefined,
-    city: f.city as string | undefined,
-    qualification: f.qualification as string,
-    percentage: f.percentage as string | undefined,
-    program: f.program as string,
-    admissionYear: f.admissionYear as string | undefined,
-    preferredTime: (f.preferredTime as string) || undefined,
-    source: a.source || a.utm_source || (a.referrer ? "referral" : "direct"),
-    campaign: a.campaign || a.utm_campaign || "",
-    utm_source: a.utm_source,
-    utm_medium: a.utm_medium,
-    utm_campaign: a.utm_campaign,
-    utm_content: a.utm_content,
-    utm_term: a.utm_term,
-    gclid: a.gclid,
-    fbclid: a.fbclid,
-    landingPath: a.landingPath,
-    referrer: a.referrer,
-    createdAt: now,
-    consent: { given: true, text: sub.consentText, version: sub.consentVersion, at: now },
+    type: TYPE_MAP[p.enquiry_type],
+    enquiryType: p.enquiry_type,
+    email: p.email || undefined,
+    preferredLanguage: p.preferred_language || undefined,
+    fullName: p.student_name.replace(/\s+/g, " ").trim(),
+    mobile: normaliseMobile(p.mobile_number),
+    state: p.state || undefined,
+    city: p.city_or_district || undefined,
+    qualification: p.qualification || undefined,
+    percentage: p.previous_percentage || undefined,
+    program: p.interested_program,
+    admissionYear: p.admission_year || undefined,
+    preferredTime: p.preferred_call_time || undefined,
+    source: p.utm_source || (p.referrer ? "referral" : "direct"),
+    campaign: p.utm_campaign,
+    utm_source: p.utm_source || undefined,
+    utm_medium: p.utm_medium || undefined,
+    utm_campaign: p.utm_campaign || undefined,
+    utm_content: p.utm_content || undefined,
+    utm_term: p.utm_term || undefined,
+    landingPath: p.page_url || undefined,
+    referrer: p.referrer || undefined,
+    createdAt: new Date().toISOString(),
+    consent: { given: true, text: consentText, version: p.consent_text_version, at: new Date().toISOString() },
     ipHash: sha(ip + (process.env.LEAD_WEBHOOK_SECRET || "sru")).slice(0, 24),
   };
 
-  const outcome = await acceptLead(lead, sub.eventId);
-  if (!outcome.ok) {
-    return json({ ok: false, code: outcome.code, message: outcome.message }, outcome.status);
-  }
-
-  // Server-side Meta conversion only for brand-new leads and only if the visitor accepted tracking.
-  if (!outcome.duplicate && sub.trackingConsent) {
-    sendMetaCapiLead({
-      eventId: sub.eventId,
-      sourceUrl: `${process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin}${a.landingPath || "/"}`,
-      ip,
-      ua: req.headers.get("user-agent") || "",
-      fbp: sub.fbp,
-      fbc: sub.fbc,
-      program: lead.program,
-      type: lead.type,
-    }).catch((e) => console.error("[capi]", (e as Error).message));
-  }
-
-  return json({ ok: true, leadId: outcome.leadId, duplicate: Boolean(outcome.duplicate) });
+  const outcome = await acceptLead(lead, p.submission_id);
+  if (!outcome.ok) return json({ ok: false, code: outcome.code, message: outcome.message }, outcome.status);
+  return json({ ok: true, duplicate: Boolean(outcome.duplicate) });
 }
 
 /** Lightweight health/config probe (no secrets, no personal data). */

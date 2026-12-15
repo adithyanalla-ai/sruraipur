@@ -20,7 +20,15 @@ export const qualifications = [
 
 export const admissionYears = ["2027", "2026"];
 
+/**
+ * Consent wording. It names the organisation that receives the enquiry and the service used to deliver it.
+ * If the page is operated by an admissions partner, set NEXT_PUBLIC_OPERATOR_NAME and it is named here too.
+ * Change the wording => bump `consentVersion` so every lead records which text the student saw.
+ */
+const operatorName = process.env.NEXT_PUBLIC_OPERATOR_NAME || "";
 export const consentText =
-  "I agree to be contacted by Shri Rawatpura Sarkar University admissions counsellors regarding my admission enquiry by phone call, SMS and WhatsApp on the number provided. If I am under 18, my parent or guardian is aware of and agrees to this enquiry. I have read the Privacy Policy.";
+  `I agree that Shri Rawatpura Sarkar University, Raipur${operatorName ? `, and ${operatorName}, its authorised admissions partner,` : ""} and its admission counsellors may contact me by call, SMS and WhatsApp on the number provided about this enquiry. My details are sent securely through Formspree, the form service used by this page, to the admissions team. If I am under 18, my parent or guardian knows about and agrees to this enquiry.`;
 
-export const consentVersion = "2026-12-v1";
+export const consentVersion = "2026-12-v2";
+
+export const preferredLanguageOptions = ["English", "Hindi", "Other"];

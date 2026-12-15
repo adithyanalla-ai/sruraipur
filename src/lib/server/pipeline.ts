@@ -10,6 +10,10 @@ export interface Lead {
   leadId: string;
   origin: LeadOrigin;
   type: "enquiry" | "counselling" | "scholarship" | "brochure";
+  /** Fine-grained enquiry type of the unified website payload (admission_enquiry, parent_enquiry, ...). */
+  enquiryType?: string;
+  email?: string;
+  preferredLanguage?: string;
   fullName: string;
   mobile: string; // 10 digits
   state?: string;
@@ -94,10 +98,66 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-type Sink = { name: string; critical: boolean; run: (lead: Lead) => Promise<void> };
+type Sink = { name: string; critical: boolean; run: (lead: Lead) => Promise<void>; only?: LeadOrigin };
+
+/** Unified record shared by Formspree and the CRM (same shape the browser sends). `leadId` doubles as submission_id. */
+function toUnified(lead: Lead) {
+  return {
+    source: "website",
+    submission_id: lead.leadId,
+    enquiry_type: lead.enquiryType || `${lead.type}_enquiry`,
+    student_name: lead.fullName,
+    mobile_number: `+91${lead.mobile}`,
+    email: lead.email || "",
+    state: lead.state || "",
+    city_or_district: lead.city || "",
+    qualification: lead.qualification || "",
+    interested_program: lead.program,
+    admission_year: lead.admissionYear || "",
+    preferred_language: lead.preferredLanguage || "",
+    preferred_call_time: lead.preferredTime || "",
+    previous_percentage: lead.percentage || "",
+    consent: lead.consent.given,
+    consent_text_version: lead.consent.version,
+    utm_source: lead.utm_source || "",
+    utm_medium: lead.utm_medium || "",
+    utm_campaign: lead.utm_campaign || "",
+    utm_content: lead.utm_content || "",
+    utm_term: lead.utm_term || "",
+    page_url: lead.landingPath || "",
+    referrer: lead.referrer || "",
+    submission_timestamp: lead.createdAt,
+  };
+}
 
 function buildSinks(): Sink[] {
   const sinks: Sink[] = [];
+
+  // Formspree (server-side). Website leads only; inbound Meta/Google leads are not mirrored here.
+  const formspree = process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT || "https://formspree.io/f/xvkrrwbe";
+  sinks.push({
+    name: "formspree",
+    critical: true,
+    only: "website",
+    run: async (lead) => {
+      await withRetry(() => postJson(formspree, { ...toUnified(lead), _gotcha: "" }, { Accept: "application/json" }));
+    },
+  });
+
+  // SRU Admissions CRM: inactive until BOTH values are configured. Never receives data otherwise.
+  // `Idempotency-Key` = submission_id so a retry (or a parallel Formspree copy) can never create a second record.
+  if (process.env.CRM_LEAD_ENDPOINT && process.env.CRM_LEAD_TOKEN) {
+    const crm = process.env.CRM_LEAD_ENDPOINT;
+    sinks.push({
+      name: "sru_crm",
+      critical: false,
+      run: async (lead) => {
+        await withRetry(() =>
+          postJson(crm, toUnified(lead), { Authorization: `Bearer ${process.env.CRM_LEAD_TOKEN}`, "Idempotency-Key": lead.leadId }),
+        );
+      },
+    });
+  }
 
   const sheets = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
   if (sheets) {
@@ -285,7 +345,7 @@ export async function rateLimit(ip: string, scope = "lead"): Promise<boolean> {
  * Duplicates (same mobile + programme within 24h) are acknowledged without re-delivering or re-converting.
  */
 export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<ProcessResult> {
-  const sinks = buildSinks();
+  const sinks = buildSinks().filter((s) => !s.only || s.only === lead.origin);
   const critical = sinks.filter((s) => s.critical);
   if (critical.length === 0) {
     return {

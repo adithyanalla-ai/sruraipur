@@ -20,10 +20,10 @@ export function Footer() {
   ].filter((s) => s.href);
 
   return (
-    <footer data-no-float className="mt-8 border-t border-line bg-white pb-6">
-      <div className="container-x grid gap-12 py-16 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
+    <footer data-no-float className="border-t border-line bg-white pb-6">
+      <div className="container-x grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] lg:gap-12 lg:py-14">
         <div>
-          <Logo size={52} showLocation={false} />
+          <Logo showLocation={false} emblemClass="h-14 w-14" />
           <p className="mt-5 flex items-center gap-2 text-sm text-muted"><MapPin size={16} aria-hidden="true" /> {university.address ? `${university.address.street}, ${university.address.locality}, ${university.address.postalCode}` : university.locationLabel}</p>
           <a href={university.website} target="_blank" rel="noopener noreferrer" className="mt-2 flex items-center gap-2 text-sm font-semibold text-crimson hover:underline">
             <Globe size={16} aria-hidden="true" /> sruraipur.ac.in
@@ -86,7 +86,7 @@ export function Footer() {
             <a href={university.website} className="font-semibold text-crimson underline" target="_blank" rel="noopener noreferrer">sruraipur.ac.in</a>.
           </p>
         )}
-        <p>Statistics and placement figures are university-reported and subject to confirmation. They do not guarantee outcomes for any individual student. Scholarship availability, eligibility, fees and programme details are subject to university policies and are confirmed by the university.</p>
+        <p>Images on this page are illustrative and do not depict actual SRU students, staff, facilities or events. Statistics and placement figures are university-reported and subject to confirmation. They do not guarantee outcomes for any individual student. Scholarship availability, eligibility, fees and programme details are subject to university policies and are confirmed by the university.</p>
         <p className="mt-3">© {new Date().getFullYear()} {university.name}, {university.locationLabel}. All rights reserved.</p>
       </div>
     </footer>

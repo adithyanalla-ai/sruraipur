@@ -25,7 +25,7 @@ export const site = {
   url: (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, ""),
   title: "SRU Raipur Admissions 2027 | Shri Rawatpura Sarkar University",
   description:
-    "Explore courses, campus facilities, scholarship opportunities and placement assistance at Shri Rawatpura Sarkar University, Raipur. Request admission guidance.",
+    "Explore academic programs, scholarship opportunities, campus life and placement assistance at Shri Rawatpura Sarkar University, Raipur. Request admission guidance for 2027.",
   keywords: [
     "Shri Rawatpura Sarkar University",
     "SRU Raipur Admissions",
@@ -54,7 +54,7 @@ export const operator = {
 /** Statistics from the brief – university-reported, to be confirmed by SRU before go-live. */
 export const trustStats = [
   { value: 100, suffix: "+", label: "Academic Programs" },
-  { value: 65, suffix: "-Acre", label: "Residential Campus" },
+  { value: 65, suffix: "", label: "Acre Residential Campus" },
   { value: 8500, suffix: "+", label: "Students Enrolled" },
   { value: 25000, suffix: "+", label: "Alumni Worldwide" },
   { value: 180, suffix: "+", label: "Recruiters" },

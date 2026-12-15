@@ -2,14 +2,8 @@ import { z } from "zod";
 import { indianStates, qualifications, admissionYears } from "@/config/forms";
 import { programOptions } from "@/config/courses";
 
-/** Accepts 10-digit Indian mobiles (6-9 start), optionally prefixed with +91 / 91 / 0. */
-export const INDIAN_MOBILE = /^(?:\+?91[\s-]?|0)?[6-9]\d{9}$/;
-
-export function normaliseMobile(raw: string): string {
-  const d = raw.replace(/[\s()-]/g, "");
-  const m = d.match(/^(?:\+?91|0)?([6-9]\d{9})$/);
-  return m ? m[1] : "";
-}
+import { INDIAN_MOBILE, normaliseMobile, isValidIndianMobile } from "./leads/phone";
+export { INDIAN_MOBILE, normaliseMobile };
 
 const name = z
   .string()
@@ -22,15 +16,20 @@ const mobile = z
   .string()
   .trim()
   .min(1, "Please enter your mobile number")
-  .refine((v) => INDIAN_MOBILE.test(v.replace(/[\s()-]/g, "")), "Enter a valid 10-digit Indian mobile number");
+  .refine(isValidIndianMobile, "Enter a valid 10-digit Indian mobile number");
 
-export const leadTypes = ["enquiry", "counselling", "scholarship", "brochure"] as const;
-export type LeadType = (typeof leadTypes)[number];
+export const preferredLanguages = ["English", "Hindi", "Other"] as const;
 
 /** Enquiry / counselling / brochure form. */
 export const enquirySchema = z.object({
   fullName: name,
   mobile,
+  email: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((v) => v === "" || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), "Enter a valid email address or leave it blank")
+    .optional(),
   state: z.enum(indianStates as [string, ...string[]], { errorMap: () => ({ message: "Please select your state" }) }),
   city: z.string().trim().min(2, "Please enter your city or district").max(60),
   qualification: z.enum(qualifications as [string, ...string[]], {
@@ -41,6 +40,7 @@ export const enquirySchema = z.object({
   }),
   admissionYear: z.enum(admissionYears as [string, ...string[]]),
   preferredTime: z.enum(["", "Morning", "Afternoon", "Evening"]).optional(),
+  preferredLanguage: z.enum(["", ...preferredLanguages]).optional(),
   consent: z.literal(true, { errorMap: () => ({ message: "Please tick the consent box so we can contact you" }) }),
 });
 export type EnquiryValues = z.infer<typeof enquirySchema>;
@@ -64,35 +64,37 @@ export const scholarshipSchema = z.object({
 });
 export type ScholarshipValues = z.infer<typeof scholarshipSchema>;
 
-const attribution = z.object({
-  source: z.string().max(120).optional(),
-  campaign: z.string().max(160).optional(),
-  utm_source: z.string().max(120).optional(),
-  utm_medium: z.string().max(120).optional(),
-  utm_campaign: z.string().max(160).optional(),
-  utm_content: z.string().max(160).optional(),
-  utm_term: z.string().max(160).optional(),
-  gclid: z.string().max(200).optional(),
-  fbclid: z.string().max(200).optional(),
-  landingPath: z.string().max(300).optional(),
-  referrer: z.string().max(300).optional(),
+/** Unified lead record as POSTed by the browser to /api/leads when NEXT_PUBLIC_LEAD_DELIVERY=server. */
+const str = (n: number) => z.string().max(n).default("");
+export const leadPayloadSchema = z.object({
+  source: z.literal("website"),
+  submission_id: z.string().min(8).max(64),
+  enquiry_type: z.enum(["admission_enquiry", "course_enquiry", "scholarship_enquiry", "brochure_request", "counselling_request", "parent_enquiry"]),
+  student_name: name,
+  mobile_number: mobile,
+  email: str(120),
+  state: str(60),
+  city_or_district: str(60),
+  qualification: str(120),
+  interested_program: z.string().min(1).max(60),
+  admission_year: str(8),
+  preferred_language: str(20),
+  preferred_call_time: str(20),
+  previous_percentage: str(8),
+  consent: z.literal(true),
+  consent_text_version: str(40),
+  utm_source: str(120),
+  utm_medium: str(120),
+  utm_campaign: str(160),
+  utm_content: str(160),
+  utm_term: str(160),
+  page_url: str(400),
+  referrer: str(300),
+  submission_timestamp: str(40),
 });
-export type Attribution = z.infer<typeof attribution>;
+export type LeadPayloadInput = z.infer<typeof leadPayloadSchema>;
 
-/** What the browser POSTs to /api/leads. */
-export const submissionSchema = z.object({
-  type: z.enum(leadTypes),
-  fields: z.record(z.string(), z.union([z.string(), z.boolean()])),
-  attribution: attribution.default({}),
-  consentText: z.string().max(600),
-  consentVersion: z.string().max(40),
-  /** Anti-spam */
-  hp: z.string().max(200).optional().default(""),
-  startedAt: z.number(),
-  /** Client-generated id for GA/Meta event de-duplication + idempotency. */
-  eventId: z.string().min(8).max(64),
-  trackingConsent: z.boolean().optional().default(false),
-  fbp: z.string().max(100).optional(),
-  fbc: z.string().max(200).optional(),
+export const serverSubmissionSchema = z.object({
+  payload: leadPayloadSchema,
+  consentText: z.string().max(800),
 });
-export type Submission = z.infer<typeof submissionSchema>;

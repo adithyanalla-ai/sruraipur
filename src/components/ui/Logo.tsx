@@ -1,40 +1,42 @@
-"use client";
+import Image from "next/image";
 import { university } from "@/config/university";
-import { useAssets } from "@/components/providers";
+import { images } from "@/config/assets";
 
 /**
- * Renders the ORIGINAL emblem from /public/brand/sru-emblem.(svg|png|webp) untouched.
- * If the file has not been supplied yet, a neutral temporary "SRU" ring is shown so layouts stay intact.
- * The temporary mark is NOT a recreation of the university emblem and must be replaced before launch.
+ * The supplied SRU emblem, shown exactly as provided (never recoloured, stretched or redrawn).
+ * Only a circular clip is applied to the artwork's white square margin so it sits cleanly on ivory.
  */
-export function Emblem({ size = 44, className = "" }: { size?: number; className?: string }) {
-  const { logo } = useAssets();
-  if (logo) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={logo} alt="Shri Rawatpura Sarkar University emblem" width={size} height={size} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
-  }
+export function Emblem({ className = "h-[42px] w-[42px] sm:h-14 sm:w-14", priority = false }: { className?: string; priority?: boolean }) {
   return (
-    <span
-      role="img"
-      aria-label="Shri Rawatpura Sarkar University"
-      className={`grid shrink-0 place-items-center rounded-full bg-brand p-[2.5px] ${className}`}
-      style={{ width: size, height: size }}
-    >
-      <span className="grid h-full w-full place-items-center rounded-full bg-white font-extrabold tracking-tight text-crimson" style={{ fontSize: Math.round(size * 0.3) }}>
-        SRU
-      </span>
+    <span className={`relative inline-block shrink-0 overflow-hidden rounded-full ${className}`}>
+      <Image
+        src={images.logo.src}
+        alt={images.logo.alt}
+        fill
+        priority={priority}
+        sizes="(min-width:640px) 56px, 42px"
+        className="object-contain"
+      />
     </span>
   );
 }
 
-export function Logo({ showLocation = true, size = 46 }: { showLocation?: boolean; size?: number }) {
+export function Logo({
+  showLocation = true,
+  emblemClass,
+  priority = false,
+}: {
+  showLocation?: boolean;
+  emblemClass?: string;
+  priority?: boolean;
+}) {
   return (
-    <span className="flex items-center gap-3">
-      <Emblem size={size} />
-      <span className="flex flex-col leading-[1.1]">
-        <span className="gradient-text text-[11.5px] font-bold uppercase tracking-[0.1em] sm:text-[14px] sm:tracking-[0.12em]">{university.nameLines[0]}</span>
-        <span className="gradient-text text-[11.5px] font-bold uppercase tracking-[0.1em] sm:text-[14px] sm:tracking-[0.12em]">{university.nameLines[1]}</span>
-        {showLocation && <span className="mt-1 hidden text-[10px] font-medium tracking-[0.08em] text-muted sm:block">{university.locationLabel}</span>}
+    <span className="flex items-center gap-2.5 sm:gap-3.5">
+      <Emblem className={emblemClass} priority={priority} />
+      <span className="flex flex-col leading-[1.12]">
+        <span className="gradient-text text-[11px] font-extrabold uppercase tracking-[0.1em] sm:text-[14.5px] sm:tracking-[0.12em]">{university.nameLines[0]}</span>
+        <span className="gradient-text text-[11px] font-extrabold uppercase tracking-[0.1em] sm:text-[14.5px] sm:tracking-[0.12em]">{university.nameLines[1]}</span>
+        {showLocation && <span className="mt-1 text-[9.5px] font-medium tracking-[0.06em] text-muted sm:text-[11px]">{university.locationLabel}</span>}
       </span>
     </span>
   );

@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "@/components/providers";
-import { getAssets } from "@/lib/assets";
 import { site, university } from "@/config/university";
 import { MobileBar } from "@/components/layout/MobileBar";
 import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
@@ -22,8 +21,9 @@ export const metadata: Metadata = {
     title: site.title,
     description: site.description,
     locale: "en_IN",
+    images: [{ url: "/images/brand/og-image.jpg", width: 1200, height: 630, alt: "Shri Rawatpura Sarkar University, Admissions 2027" }],
   },
-  twitter: { card: "summary_large_image", title: site.title, description: site.description },
+  twitter: { card: "summary_large_image", title: site.title, description: site.description, images: ["/images/brand/og-image.jpg"] },
   robots: { index: true, follow: true },
   formatDetection: { telephone: false },
 };
@@ -35,14 +35,13 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const assets = getAssets();
   return (
     <html lang="en-IN">
       <body>
         <a href="#main" className="sr-only z-[100] rounded-full bg-ink px-5 py-3 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
           Skip to main content
         </a>
-        <Providers assets={assets}>
+        <Providers>
           {children}
           <MobileBar />
           <FloatingWhatsApp />

@@ -12,27 +12,13 @@ import { WhatsAppIcon } from "@/components/ui/icons";
 export function ThankYou() {
   const [lead, setLead] = useState<StoredLead | null | undefined>(undefined);
 
+  // Conversion events are fired once, by the submit utility, only after the destination confirmed receipt.
   useEffect(() => {
     let l: StoredLead | null = null;
     try {
       l = JSON.parse(sessionStorage.getItem(LEAD_STORE_KEY) || "null");
     } catch {}
     setLead(l);
-    if (!l || l.duplicate) return; // direct visits and repeat submissions never fire a conversion
-    const p = { lead_id: l.leadId, event_id: l.eventId, course: l.program };
-    track(EVENTS.leadSuccess, p, l.leadId);
-    if (l.type === "counselling") track(EVENTS.counsellingRequest, p, l.leadId);
-    if (l.type === "scholarship") track(EVENTS.scholarshipEnquiry, p, l.leadId);
-    if (l.type === "brochure") track(EVENTS.brochureRequest, p, l.leadId);
-    // Re-run if consent is granted after landing here
-    const again = () => {
-      track(EVENTS.leadSuccess, p, l!.leadId);
-      if (l!.type === "counselling") track(EVENTS.counsellingRequest, p, l!.leadId);
-      if (l!.type === "scholarship") track(EVENTS.scholarshipEnquiry, p, l!.leadId);
-      if (l!.type === "brochure") track(EVENTS.brochureRequest, p, l!.leadId);
-    };
-    window.addEventListener("sru:consent", again);
-    return () => window.removeEventListener("sru:consent", again);
   }, []);
 
   if (lead === undefined) return <div className="min-h-[60dvh]" aria-busy="true" />;
@@ -84,7 +70,7 @@ export function ThankYou() {
               <WhatsAppIcon size={20} /> Continue on WhatsApp
             </a>
           )}
-          {lead?.type === "brochure" && contact.brochureUrl && (
+          {lead?.type === "brochure_request" && contact.brochureUrl && (
             <a href={contact.brochureUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost">Download brochure</a>
           )}
           <Link href="/" className="btn-ghost">Back to SRU Admissions</Link>

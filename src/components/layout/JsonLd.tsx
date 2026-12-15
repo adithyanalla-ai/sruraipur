@@ -1,11 +1,10 @@
 import { university, site } from "@/config/university";
 import { contact } from "@/config/contact";
 import { faqs } from "@/config/faqs";
-import { getAssets } from "@/lib/assets";
+import { images } from "@/config/assets";
 
 /** Structured data. Contains only facts present in approved configuration. */
 export function JsonLd() {
-  const assets = getAssets();
   const sameAs = [university.website, ...Object.values(contact.social)].filter(Boolean);
   const org: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -22,7 +21,8 @@ export function JsonLd() {
     },
     sameAs,
   };
-  if (assets.logo) org.logo = `${site.url}${assets.logo}`;
+  org.logo = `${site.url}${images.logo.src}`;
+  org.image = `${site.url}/images/brand/og-image.jpg`;
   if (contact.phone || contact.email) {
     org.contactPoint = {
       "@type": "ContactPoint",

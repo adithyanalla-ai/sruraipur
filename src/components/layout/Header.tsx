@@ -43,17 +43,17 @@ export function Header() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-        scrolled ? "border-b border-line/70 bg-ivory/80 shadow-soft backdrop-blur-xl" : "bg-ivory"
+        scrolled ? "border-b border-line/80 bg-ivory/85 shadow-[0_6px_24px_-14px_rgba(23,29,43,0.25)] backdrop-blur-xl" : "border-b border-transparent bg-ivory"
       }`}
     >
-      <div className="container-x flex h-[68px] items-center justify-between gap-3">
+      <div className="container-x flex h-[var(--header-h)] items-center justify-between gap-3">
         <a href="/#top" aria-label="Shri Rawatpura Sarkar University, home" className="shrink-0">
-          <Logo size={42} />
+          <Logo priority />
         </a>
 
-        <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-0.5 xl:gap-1 lg:flex">
           {navLinks.map((l) => (
-            <a key={l.href} href={l.href} className="rounded-full px-4 py-2 text-[14px] font-semibold text-ink/80 transition hover:bg-white hover:text-crimson">
+            <a key={l.href} href={l.href} className="rounded-full px-3.5 py-2 text-[14px] font-semibold text-ink/80 transition hover:bg-white hover:text-crimson xl:px-4">
               {l.label}
             </a>
           ))}
@@ -89,7 +89,7 @@ export function Header() {
       </div>
 
       {menu && (
-        <div id="mobile-menu" className="fixed inset-x-0 top-[68px] bottom-0 z-40 overflow-y-auto bg-ivory px-5 pb-28 pt-4 lg:hidden">
+        <div id="mobile-menu" className="fixed inset-x-0 top-[var(--header-h)] bottom-0 z-40 overflow-y-auto bg-ivory px-5 pb-28 pt-4 lg:hidden">
           <nav aria-label="Mobile primary" className="flex flex-col">
             {navLinks.map((l) => (
               <a key={l.href} href={l.href} onClick={() => setMenu(false)} className="border-b border-line py-4 text-xl font-semibold">
@@ -97,7 +97,8 @@ export function Header() {
               </a>
             ))}
           </nav>
-          <div className="mt-6 grid gap-3">
+          <div className="mt-6 grid gap-3" onClick={() => setMenu(false)}>
+            <EnquireButton section="mobile-menu" className="btn-primary w-full">Enquire Now</EnquireButton>
             <WhatsAppButton section="mobile-menu" className="btn-ghost w-full">Chat on WhatsApp</WhatsAppButton>
           </div>
         </div>
