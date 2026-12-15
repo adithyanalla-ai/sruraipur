@@ -34,7 +34,7 @@ const card = col(
       ),
       col(
         {},
-        h("div", { style: { fontSize: 22, fontWeight: 600, letterSpacing: 5, color: "#C92026" } }, "ADMISSIONS 2027"),
+        h("div", { style: { fontSize: 22, fontWeight: 600, letterSpacing: 5, color: "#C92026" } }, "ADMISSIONS OPEN 2027"),
         col({ marginTop: 18, fontSize: 60, fontWeight: 800, lineHeight: 1.04, letterSpacing: -2, color: "#171D2B" }, h("div", {}, "Your Ambition."), h("div", { style: { color: "#E2501F" } }, "Our Commitment.")),
       ),
       h("div", { style: { display: "flex", alignItems: "center", gap: 16 } },
@@ -44,7 +44,6 @@ const card = col(
     ),
     h("div", { style: { display: "flex", position: "relative", width: 430, height: 518, borderRadius: "215px 215px 28px 28px", overflow: "hidden", border: "5px solid #E2501F" } },
       h("img", { src: dataUri(hero, "image/jpeg"), width: 430, height: 518, style: { objectFit: "cover" } }),
-      h("div", { style: { position: "absolute", bottom: 14, right: 26, fontSize: 13, fontWeight: 600, color: "#fff", background: "rgba(23,29,43,0.55)", padding: "5px 12px", borderRadius: 20, letterSpacing: 1 } }, "ILLUSTRATIVE IMAGE"),
     ),
   ),
 );

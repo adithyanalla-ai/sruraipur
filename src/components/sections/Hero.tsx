@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { MapPin } from "lucide-react";
 import { useEnquiry } from "@/components/providers";
+import { AdmissionsLabel } from "@/components/ui/AdmissionsLabel";
 import { Photo } from "@/components/ui/Media";
 import { images } from "@/config/assets";
 import { university } from "@/config/university";
@@ -54,15 +55,9 @@ export function Hero() {
       <div className="container-x relative grid items-center gap-9 pb-12 sm:gap-12 sm:pb-16 lg:grid-cols-[54fr_46fr] lg:gap-12 lg:pb-20">
         {/* LEFT: editorial copy */}
         <div className="min-w-0 [container-type:inline-size]">
-          <motion.p
-            initial={reduce ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="inline-flex items-center gap-2.5 rounded-full border border-line bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-crimson"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
-            Admissions {university.admissionYear}
-          </motion.p>
+          <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+            <AdmissionsLabel year={university.admissionYear} />
+          </motion.div>
 
           <h1
             id="hero-title"
@@ -112,15 +107,12 @@ export function Hero() {
           >
             <div className="relative aspect-[6/5] w-full overflow-hidden rounded-t-[107px] rounded-b-[21px] bg-[#FFF1DC] sm:aspect-square sm:rounded-t-[197px] lg:aspect-[1/1.02]">
               <motion.div style={{ y: imgY }} className="absolute inset-x-0 -top-[5%] h-[110%]">
-                <Photo image={images.hero} priority badge={false} sizes="(min-width:1024px) 46vw, (min-width:640px) 560px, 92vw" />
+                <Photo image={images.hero} priority sizes="(min-width:1024px) 46vw, (min-width:640px) 560px, 92vw" />
               </motion.div>
               <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-white/95 py-1.5 pl-2.5 pr-3.5 text-[12px] font-semibold text-ink shadow-soft sm:bottom-4 sm:left-4">
                 <MapPin size={14} className="text-crimson" aria-hidden="true" />
                 {university.locationLabel}
               </div>
-              <span className="pointer-events-none absolute bottom-3.5 right-3 rounded-full bg-ink/55 px-2.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.08em] text-white/95 backdrop-blur-sm sm:bottom-4 sm:right-4">
-                Illustrative image
-              </span>
             </div>
           </motion.div>
         </div>

@@ -1,6 +1,8 @@
 "use client";
 import Image from "next/image";
 import { Reveal } from "@/components/ui/Reveal";
+import { AdmissionsLabel } from "@/components/ui/AdmissionsLabel";
+import { university } from "@/config/university";
 import { EnquireButton, WhatsAppButton } from "@/components/ui/Buttons";
 import { images } from "@/config/assets";
 
@@ -21,7 +23,7 @@ export function FinalCta() {
 
         <Reveal className="relative px-6 py-14 text-center sm:px-14 sm:py-20 sm:text-left lg:px-20 lg:py-24">
           <div className="mx-auto max-w-[34rem] sm:mx-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/90">Admissions 2027</p>
+            <AdmissionsLabel year={university.admissionYear} light />
             <h2 id="final-title" className="h-display mt-4 text-[clamp(2rem,5vw,3.5rem)] leading-[1.06]">Your Future Is Worth Exploring.</h2>
             <p className="mt-5 text-base leading-relaxed text-white/95 sm:text-lg">
               Take the first step towards discovering the right course, the right opportunities and the right academic path.

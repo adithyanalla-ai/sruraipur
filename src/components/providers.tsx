@@ -5,6 +5,8 @@ import type { LeadIntent } from "@/lib/leads/types";
 import { EnquiryForm } from "@/components/forms/EnquiryForm";
 import { ScholarshipForm } from "@/components/forms/ScholarshipForm";
 import { track } from "@/lib/tracking";
+import { AdmissionsLabel } from "@/components/ui/AdmissionsLabel";
+import { university } from "@/config/university";
 import { EVENTS } from "@/config/analytics";
 
 /* ── Enquiry modal / selected programme ─────────────────── */
@@ -122,7 +124,7 @@ function EnquiryModal({ intent, program, onClose }: { intent: Intent; program: s
         <button onClick={onClose} aria-label="Close enquiry form" className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink transition hover:border-orange hover:text-crimson">
           <X size={20} />
         </button>
-        <p className="eyebrow">Admissions 2027</p>
+        <AdmissionsLabel year={university.admissionYear} />
         <h2 id="enquiry-modal-title" className="mt-2 pr-12 text-2xl font-bold tracking-tight sm:text-3xl">{copy.title}</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">{copy.sub}</p>
         <div className="mt-6">

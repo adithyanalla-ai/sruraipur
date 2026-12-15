@@ -12,10 +12,15 @@
   --ink: #171d2b;
   --muted: #667085;
   --line: #eae4dc;
-  --header-h: 64px;
+  --nav-h: 64px;
+  --ticker-h: 32px;
+  --header-h: calc(var(--nav-h) + var(--ticker-h)); /* full sticky header: announcement strip + navigation */
+}
+@media (min-width: 640px) {
+  :root { --ticker-h: 36px; }
 }
 @media (min-width: 1024px) {
-  :root { --header-h: 76px; }
+  :root { --nav-h: 76px; --ticker-h: 38px; }
 }
 
 @layer base {
@@ -98,6 +103,30 @@
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* SRU announcement ticker: linear, seamless; both copies move together */
+.ticker-track { animation: ticker-scroll var(--ticker-duration, 40s) linear infinite; will-change: transform; }
+.ticker-viewport { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); touch-action: pan-y; }
+@keyframes ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker-viewport:hover .ticker-track, .ticker:has(.ticker-link:focus-visible) .ticker-track, .ticker-viewport:active .ticker-track, .ticker[data-paused] .ticker-track { animation-play-state: paused; }
+.ticker-link { display: inline-flex; align-items: center; height: 100%; text-underline-offset: 3px; }
+.ticker-link:hover { text-decoration: underline; }
+.ticker :focus-visible { outline-color: #fff; outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none !important; }
+  .ticker-dup, .ticker-control { display: none !important; }
+  .ticker-viewport { scrollbar-width: none; -webkit-mask-image: none; mask-image: none; }
+  .ticker-viewport::-webkit-scrollbar { display: none; }
+}
+
+/* Admissions status label */
+.status-label { @apply inline-flex items-center gap-2.5 rounded-full border border-orange/40 bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-crimson sm:px-5; background-image: linear-gradient(90deg, rgba(245,130,32,0.08), rgba(201,32,38,0.05)); }
+.status-label-light { @apply border-white/50 text-white; background-image: none; background-color: rgba(255,255,255,0.14); }
+.status-dot { position: relative; display: inline-block; height: 8px; width: 8px; border-radius: 9999px; background: #F58220; }
+.status-label-light .status-dot { background: #fff; }
+.status-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: status-pulse 2.4s ease-out infinite; }
+@keyframes status-pulse { 0% { transform: scale(1); opacity: 0.55; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .status-dot::after { animation: none; } }
 
 /* Marquee pauses for hover/focus and is static for reduced-motion users */
 .marquee:hover .marquee-track, .marquee:focus-within .marquee-track { animation-play-state: paused; }

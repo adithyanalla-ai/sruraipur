@@ -23,7 +23,7 @@ export function Advantage() {
           <div className="relative mx-auto aspect-[4/5] w-full max-w-[440px] lg:max-w-none">
             <div aria-hidden="true" className="absolute -left-3 top-8 h-[88%] w-[88%] rounded-[32px] bg-gradient-to-br from-gold/35 to-orange/10 sm:-left-5" />
             <div className="relative h-full w-full overflow-hidden rounded-[32px] [mask-image:linear-gradient(to_bottom,#000_72%,transparent_100%)]">
-              <Photo image={images.studentAspiration} badge="top-left" sizes="(min-width:1024px) 440px, 90vw" />
+              <Photo image={images.studentAspiration} sizes="(min-width:1024px) 440px, 90vw" />
             </div>
             <p className="absolute bottom-2 left-4 right-4 text-center text-lg font-bold leading-snug tracking-tight sm:text-xl lg:text-left">
               Built around <span className="gradient-text">the student.</span>
@@ -34,13 +34,13 @@ export function Advantage() {
         <Reveal className="grid grid-cols-2 items-start gap-3 sm:gap-5 lg:col-span-7 lg:col-start-6" delay={0.05}>
           <figure>
             <div className="relative aspect-[4/3] overflow-hidden rounded-[24px]">
-              <Photo image={images.careerMentorship} badge="top-left" sizes="(min-width:1024px) 330px, 46vw" />
+              <Photo image={images.careerMentorship} sizes="(min-width:1024px) 330px, 46vw" />
             </div>
             <figcaption className="mt-2.5 text-[13px] font-semibold text-ink sm:text-sm">Career preparation &amp; mentorship</figcaption>
           </figure>
           <figure className="mt-8 sm:mt-12">
             <div className="relative aspect-[4/3] overflow-hidden rounded-[24px]">
-              <Photo image={images.innovation} badge="top-left" sizes="(min-width:1024px) 330px, 46vw" />
+              <Photo image={images.innovation} sizes="(min-width:1024px) 330px, 46vw" />
             </div>
             <figcaption className="mt-2.5 text-[13px] font-semibold text-ink sm:text-sm">Innovation &amp; practical learning</figcaption>
           </figure>
