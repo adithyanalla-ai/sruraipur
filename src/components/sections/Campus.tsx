@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import { SectionHead, Reveal } from "@/components/ui/Reveal";
 import { Photo } from "@/components/ui/Media";
 import { EnquireButton } from "@/components/ui/Buttons";
-import { campusGallery, ILLUSTRATIVE_NOTE } from "@/config/assets";
+import { campusGallery } from "@/config/assets";
 import { campusTourVideo } from "@/config/marketing";
 
 /** Accessible lightbox: focus trap, Esc to close, arrow keys, swipe on touch, visible close/prev/next controls. */
@@ -139,8 +139,6 @@ export function Campus() {
             </Reveal>
           ))}
         </div>
-
-        <p className="mt-5 text-xs leading-relaxed text-muted">{ILLUSTRATIVE_NOTE}</p>
         <Reveal className="mt-7">
           <EnquireButton section="campus">Explore Campus Life</EnquireButton>
         </Reveal>

@@ -36,30 +36,6 @@ export const placementStats: PlacementStat[] = [
   },
 ];
 
-/**
- * Recruiter names from the supplied materials. Shown as plain text names.
- * To show an approved logo, drop the file in /public/recruiters and set `logo`, only after SRU confirms
- * permission and the recruiter relationship.
- */
-export interface Recruiter {
-  name: string;
-  logo?: string;
-}
-
-export const recruiters: Recruiter[] = [
-  { name: "Accenture" },
-  { name: "Adani" },
-  { name: "Airtel" },
-  { name: "Capgemini" },
-  { name: "Reliance" },
-  { name: "Toyota" },
-  { name: "Vedanta" },
-  { name: "Dr. Reddy's" },
-  { name: "UltraTech Cement" },
-  { name: "John Deere" },
-  { name: "Apollo Pharmacy" },
-];
-
 /** Only approved, real content. While these arrays are empty the sections are not rendered. */
 export interface Testimonial {
   name: string;

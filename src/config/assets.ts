@@ -155,9 +155,6 @@ export const campusGallery = [
   { id: "student-life", tile: "col-span-2 lg:col-span-1", image: asset("campus-student-life", { alt: "Illustration of four students walking and talking along a bright campus corridor", label: "Everyday student life", position: "50% 40%" }) },
 ] as const;
 
-/** One concise disclosure shown below a gallery / image section (never as per-image overlays). */
-export const ILLUSTRATIVE_NOTE = "Selected visuals are illustrative representations.";
-
 export const hasIllustrativeImages = [
   ...Object.values(images),
   ...Object.values(courseImages),

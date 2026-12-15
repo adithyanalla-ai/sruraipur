@@ -75,6 +75,7 @@ export function Footer() {
           <ul className="mt-4 space-y-2.5 text-sm">
             <li><Link href="/privacy" className="transition hover:text-crimson">Privacy Policy</Link></li>
             <li><Link href="/terms" className="transition hover:text-crimson">Terms and Conditions</Link></li>
+            <li><Link href="/photography" className="transition hover:text-crimson">Photography information</Link></li>
           </ul>
         </nav>
       </div>
@@ -86,7 +87,7 @@ export function Footer() {
             <a href={university.website} className="font-semibold text-crimson underline" target="_blank" rel="noopener noreferrer">sruraipur.ac.in</a>.
           </p>
         )}
-        <p>Images on this page are illustrative and do not depict actual SRU students, staff, facilities or events. Statistics and placement figures are university-reported and subject to confirmation. They do not guarantee outcomes for any individual student. Scholarship availability, eligibility, fees and programme details are subject to university policies and are confirmed by the university.</p>
+        <p>Statistics and placement figures are university-reported and subject to confirmation. They do not guarantee outcomes for any individual student. Scholarship availability, eligibility, fees and programme details are subject to university policies and are confirmed by the university.</p>
         <p className="mt-3">© {new Date().getFullYear()} {university.name}, {university.locationLabel}. All rights reserved.</p>
       </div>
     </footer>

@@ -1,10 +1,10 @@
 "use client";
-import Image from "next/image";
 import { SectionHead, Reveal } from "@/components/ui/Reveal";
 import { Photo } from "@/components/ui/Media";
 import { EnquireButton } from "@/components/ui/Buttons";
-import { images, ILLUSTRATIVE_NOTE } from "@/config/assets";
-import { placementStats, placementsConfig, recruiters, testimonials, successStories } from "@/config/placements";
+import { images } from "@/config/assets";
+import { RecruiterWall } from "@/components/sections/RecruiterWall";
+import { placementStats, placementsConfig, testimonials, successStories } from "@/config/placements";
 
 export function Placements() {
   const stats = placementStats.filter((s) => s.verified || placementsConfig.showUnverified);
@@ -23,7 +23,6 @@ export function Placements() {
               <Photo image={images.careerMentorship} sizes="(min-width:1024px) 280px, 48vw" />
             </div>
           </div>
-          <p className="absolute bottom-2 left-0 max-w-[44%] text-xs leading-snug text-muted">{ILLUSTRATIVE_NOTE}</p>
         </Reveal>
 
         <div>
@@ -63,23 +62,8 @@ export function Placements() {
         </div>
       </div>
 
-      <div className="container-x mt-12 sm:mt-14">
-        <Reveal>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">Recruiters reported by the university</p>
-          <ul className="mt-4 grid grid-cols-2 border-l border-t border-line sm:grid-cols-3 lg:grid-cols-6" aria-label="Companies that have recruited from SRU, as reported by the university">
-            {recruiters.map((r) => (
-              <li key={r.name} className="flex min-h-[72px] items-center justify-center border-b border-r border-line px-4 py-4">
-                {r.logo ? (
-                  <Image src={r.logo} alt={r.name} width={140} height={44} className="h-8 w-auto object-contain opacity-80" />
-                ) : (
-                  <span className="text-center text-[15px] font-bold tracking-tight text-ink/45">{r.name}</span>
-                )}
-              </li>
-            ))}
-            <li aria-hidden="true" className="border-b border-r border-line" />
-          </ul>
-          <p className="mt-3 text-xs text-muted">Names as reported by the university. Logos are shown only after SRU confirms each relationship and usage permission.</p>
-        </Reveal>
+      <div className="container-x mt-14 sm:mt-16 lg:mt-20">
+        <RecruiterWall />
 
         {successStories.length > 0 && (
           <div className="mt-14 grid gap-6 md:grid-cols-2">
