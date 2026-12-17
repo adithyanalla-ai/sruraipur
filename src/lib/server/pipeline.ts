@@ -63,6 +63,13 @@ export const sha = (s: string) => crypto.createHash("sha256").update(s).digest("
 
 const csv = (v?: string) => (v || "").split(",").map((s) => s.trim()).filter(Boolean);
 
+/** Thrown for any non-2xx answer so callers can tell a permanent rejection (4xx validation) from a recoverable outage (network, 5xx, auth misconfiguration). */
+export class HttpError extends Error {
+  constructor(public status: number) { super(`HTTP ${status}`); }
+}
+/** Recoverable = worth queueing for automatic retry: network/timeout, 5xx, 401/403 (token not yet fixed), 408, 429. Not recoverable: other 4xx (the CRM rejected the payload itself). */
+export const recoverable = (e: unknown) => !(e instanceof HttpError) || e.status >= 500 || [401, 403, 408, 429].includes(e.status);
+
 async function postJson(url: string, body: unknown, headers: Record<string, string> = {}, timeoutMs = 9000) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), timeoutMs);
@@ -75,7 +82,7 @@ async function postJson(url: string, body: unknown, headers: Record<string, stri
       redirect: "follow",
       cache: "no-store",
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw new HttpError(res.status);
     return res;
   } finally {
     clearTimeout(t);
@@ -119,6 +126,7 @@ function toUnified(lead: Lead) {
     previous_percentage: lead.percentage || "",
     consent: lead.consent.given,
     consent_text_version: lead.consent.version,
+    consent_text: lead.consent.text,
     utm_source: lead.utm_source || "",
     utm_medium: lead.utm_medium || "",
     utm_campaign: lead.utm_campaign || "",
@@ -146,11 +154,14 @@ function buildSinks(): Sink[] {
 
   // SRU Admissions CRM: inactive until BOTH values are configured. Never receives data otherwise.
   // `Idempotency-Key` = submission_id so a retry (or a parallel Formspree copy) can never create a second record.
+  // CRITICAL when configured: the CRM stores the raw event durably BEFORE processing and answers 200/202 only after that, so a 2xx here
+  // means the enquiry is safely in the CRM. A student is told "received" when AT LEAST ONE durable store (CRM or Formspree) has it;
+  // a partial failure is logged (no personal data) and recoverable because both stores use the same submission_id.
   if (process.env.CRM_LEAD_ENDPOINT && process.env.CRM_LEAD_TOKEN) {
     const crm = process.env.CRM_LEAD_ENDPOINT;
     sinks.push({
       name: "sru_crm",
-      critical: false,
+      critical: true,
       run: async (lead) => {
         await withRetry(() =>
           postJson(crm, toUnified(lead), { Authorization: `Bearer ${process.env.CRM_LEAD_TOKEN}`, "Idempotency-Key": lead.leadId }),
@@ -281,11 +292,32 @@ function buildSinks(): Sink[] {
   return sinks;
 }
 
+/**
+ * Durable outbox. Used ONLY when the CRM web app could not take the enquiry (outage / deploy / 5xx). It enqueues the unchanged payload (same submission_id,
+ * consent text and version included) into the CRM *database* through a narrow, secret-guarded function (migration 0022). The CRM's existing retry job then
+ * ingests it idempotently until it succeeds. It needs no privileged credential: the Supabase anon key is public by design and the function is useless without
+ * CRM_OUTBOX_SECRET. Inactive until all three variables are set.
+ */
+export const outboxConfigured = () => Boolean(process.env.CRM_OUTBOX_URL && process.env.CRM_OUTBOX_ANON_KEY && process.env.CRM_OUTBOX_SECRET);
+
+async function enqueueOutbox(lead: Lead): Promise<"queued" | "exists"> {
+  const payload = toUnified(lead);
+  const base = process.env.CRM_OUTBOX_URL!.replace(/\/+$/, "");
+  const res = await withRetry(() =>
+    postJson(`${base}/rest/v1/rpc/crm_website_outbox_enqueue`, { p_secret: process.env.CRM_OUTBOX_SECRET, p_event_id: lead.leadId, p_event_type: payload.enquiry_type, p_payload: payload },
+      { apikey: process.env.CRM_OUTBOX_ANON_KEY!, Authorization: `Bearer ${process.env.CRM_OUTBOX_ANON_KEY}` }),
+  );
+  const answer = (await res.json().catch(() => null)) as unknown;
+  if (answer !== "queued" && answer !== "exists") throw new Error("unexpected outbox answer");
+  return answer;
+}
+
 export function integrationStatus() {
   const sinks = buildSinks();
   return {
     critical: sinks.filter((s) => s.critical).map((s) => s.name),
     auxiliary: sinks.filter((s) => !s.critical).map((s) => s.name),
+    outbox: outboxConfigured(),
     sharedStore: Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN),
     metaCapi: Boolean(process.env.META_CAPI_TOKEN && process.env.NEXT_PUBLIC_META_PIXEL_ID),
   };
@@ -371,6 +403,19 @@ export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<P
   results.forEach((r, i) => {
     if (r.status === "rejected") console.error(`[lead] sink ${critical[i].name} failed:`, (r.reason as Error)?.message);
   });
+
+  // CRM web app unreachable (recoverable failure) → queue the enquiry durably in the CRM database; its retry job delivers it until it succeeds.
+  const crmIdx = critical.findIndex((s) => s.name === "sru_crm");
+  const crmRes = crmIdx >= 0 ? results[crmIdx] : undefined;
+  if (crmRes && crmRes.status === "rejected" && recoverable(crmRes.reason) && outboxConfigured()) {
+    try { await enqueueOutbox(lead); delivered.push("crm_outbox"); }
+    catch (e) { console.error(JSON.stringify({ event: "lead.outbox_failed", leadId: lead.leadId, reason: (e as Error).message })); }
+  }
+  const missed = critical.filter((s) => !delivered.includes(s.name) && !(s.name === "sru_crm" && delivered.includes("crm_outbox"))).map((s) => s.name);
+  if (delivered.length > 0 && missed.length > 0) {
+    // Partial delivery: structured, personal-data-free diagnostic so the gap can be reconciled by submission id.
+    console.error(JSON.stringify({ event: "lead.partial_delivery", leadId: lead.leadId, delivered, missed }));
+  }
 
   if (delivered.length === 0) {
     // Free the dedupe slots so the student can retry.
