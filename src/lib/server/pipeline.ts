@@ -3,7 +3,6 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { setIfAbsent, del, hit } from "./kv";
-import { MirrorFailure, reportMirror, sendFormspree, type MirrorOutcome } from "./mirror";
 
 export type LeadOrigin = "website" | "meta_lead_ads" | "google_ads";
 
@@ -48,8 +47,6 @@ export interface ProcessResult {
   delivered?: string[];
   code?: "NOT_CONFIGURED" | "DELIVERY_FAILED" | "RATE_LIMITED";
   message?: string;
-  /** Outcome of the independent Formspree copy (no personal data). `failed` = definitely not delivered; `ambiguous` = unknown, never auto-resent. */
-  mirror?: "delivered" | "failed" | "ambiguous";
 }
 
 export function newLeadId(): string {
@@ -73,7 +70,7 @@ export class HttpError extends Error {
 /** Recoverable = worth queueing for automatic retry: network/timeout, 5xx, 401/403 (token not yet fixed), 408, 429. Not recoverable: other 4xx (the CRM rejected the payload itself). */
 export const recoverable = (e: unknown) => !(e instanceof HttpError) || e.status >= 500 || [401, 403, 408, 429].includes(e.status);
 
-async function postJson(url: string, body: unknown, headers: Record<string, string> = {}, timeoutMs = 9000) {
+async function postJson(url: string, body: unknown, headers: Record<string, string> = {}, timeoutMs = Number(process.env.LEAD_CRM_TIMEOUT_MS) || 9000) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), timeoutMs);
   try {
@@ -108,10 +105,9 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-type SinkCtx = { mirror?: MirrorOutcome };
-type Sink = { name: string; critical: boolean; run: (lead: Lead, ctx: SinkCtx) => Promise<void>; only?: LeadOrigin };
+type Sink = { name: string; critical: boolean; run: (lead: Lead) => Promise<void>; only?: LeadOrigin };
 
-/** Unified record shared by Formspree and the CRM (same shape the browser sends). `leadId` doubles as submission_id. */
+/** Unified record sent to the CRM (and queued in the outbox). `leadId` doubles as submission_id. */
 function toUnified(lead: Lead) {
   return {
     source: "website",
@@ -145,26 +141,10 @@ function toUnified(lead: Lead) {
 function buildSinks(): Sink[] {
   const sinks: Sink[] = [];
 
-  // Formspree (server-side). Website leads only; inbound Meta/Google leads are not mirrored here.
-  const formspree = process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT || "https://formspree.io/f/xvkrrwbe";
-  sinks.push({
-    name: "formspree",
-    critical: true,
-    only: "website",
-    run: async (lead, ctx) => {
-      // Strict: a 2xx whose body reports errors is a failure; a timeout is AMBIGUOUS and is never re-sent (Formspree may already have it).
-      const body = { _subject: `SRU Admissions ${lead.admissionYear || "2027"}: ${(lead.enquiryType || lead.type).replace(/_/g, " ")} – ${lead.program || "program not chosen"}`, ...toUnified(lead) };
-      const outcome = await sendFormspree(formspree, body);
-      ctx.mirror = outcome;
-      if (outcome.status !== "DELIVERED") throw new MirrorFailure(outcome);
-    },
-  });
-
-  // SRU Admissions CRM: inactive until BOTH values are configured. Never receives data otherwise.
-  // `Idempotency-Key` = submission_id so a retry (or a parallel Formspree copy) can never create a second record.
-  // CRITICAL when configured: the CRM stores the raw event durably BEFORE processing and answers 200/202 only after that, so a 2xx here
-  // means the enquiry is safely in the CRM. A student is told "received" when AT LEAST ONE durable store (CRM or Formspree) has it;
-  // a partial failure is logged (no personal data) and recoverable because both stores use the same submission_id.
+  // SRU Admissions CRM — the ONLY destination of an enquiry. Inactive until BOTH values are configured.
+  // `Idempotency-Key` = submission_id so a retry can never create a second record.
+  // The CRM stores the raw event durably BEFORE processing and answers 200/202 only after that, so a 2xx means the enquiry is safely in the CRM.
+  // If the CRM web app is unreachable, the enquiry goes to the CRM database outbox instead (see enqueueOutbox); success requires one of the two.
   if (process.env.CRM_LEAD_ENDPOINT && process.env.CRM_LEAD_TOKEN) {
     const crm = process.env.CRM_LEAD_ENDPOINT;
     sinks.push({
@@ -182,7 +162,7 @@ function buildSinks(): Sink[] {
   if (sheets) {
     sinks.push({
       name: "google_sheets",
-      critical: true,
+      critical: false,
       run: async (lead) => {
         const flat = { ...lead, consentGiven: lead.consent.given, consentVersion: lead.consent.version, consentAt: lead.consent.at };
         await withRetry(() => postJson(sheets, flat));
@@ -193,7 +173,7 @@ function buildSinks(): Sink[] {
   csv(process.env.LEAD_WEBHOOK_URLS).forEach((url, i) => {
     sinks.push({
       name: `webhook_${i + 1}`,
-      critical: true,
+      critical: false,
       run: async (lead) => {
         const body = { event: "lead.created", lead };
         await withRetry(() => postJson(url, body, signed(body)));
@@ -204,7 +184,7 @@ function buildSinks(): Sink[] {
   if (process.env.RESEND_API_KEY && process.env.LEAD_NOTIFY_EMAIL_TO && process.env.LEAD_NOTIFY_EMAIL_FROM) {
     sinks.push({
       name: "email",
-      critical: true,
+      critical: false,
       run: async (lead) => {
         const rows: [string, string | undefined][] = [
           ["Lead ID", lead.leadId],
@@ -380,16 +360,17 @@ export async function rateLimit(ip: string, scope = "lead"): Promise<boolean> {
   return short <= 6 && long <= 20;
 }
 
-/**
- * Accepts a lead only after at least one critical sink (Sheets / CRM webhook / email / dev file) confirms receipt.
- * Duplicates (same mobile + programme within 24h) are acknowledged without re-delivering or re-converting.
- */
 /** Window (seconds) in which an identical enquiry with a NEW submission id is treated as an accidental double submit. 0 disables. Default 120. */
 export const duplicateWindowSeconds = () => {
   const n = Number(process.env.LEAD_DUPLICATE_WINDOW_SECONDS ?? 120);
   return Number.isFinite(n) && n >= 0 ? Math.min(Math.floor(n), 3600) : 120;
 };
 
+/**
+ * Accepts a lead ONLY after the CRM has it: either the CRM API confirmed (2xx) or — when the CRM web app is unreachable — the CRM database outbox durably
+ * queued it (the CRM's retry job then ingests it, idempotently, by submission id). If neither holds it the student is told it failed and nothing is marked sent.
+ * Optional extras (Sheets / webhooks / e-mail / automations) never decide success. Identical double submits inside a short window are absorbed.
+ */
 export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<ProcessResult> {
   const sinks = buildSinks().filter((s) => !s.only || s.only === lead.origin);
   const critical = sinks.filter((s) => s.critical);
@@ -421,8 +402,7 @@ export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<P
     }
   }
 
-  const ctx: SinkCtx = {};
-  const results = await Promise.allSettled(critical.map((s) => s.run(lead, ctx)));
+  const results = await Promise.allSettled(critical.map((s) => s.run(lead)));
   const delivered = critical.filter((_, i) => results[i].status === "fulfilled").map((s) => s.name);
   results.forEach((r, i) => {
     if (r.status === "rejected") console.error(`[lead] sink ${critical[i].name} failed:`, (r.reason as Error)?.message);   // messages are status codes / classes only — no personal data
@@ -435,12 +415,6 @@ export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<P
     try { await enqueueOutbox(lead); delivered.push("crm_outbox"); }
     catch (e) { console.error(JSON.stringify({ event: "lead.outbox_failed", leadId: lead.leadId, reason: (e as Error).message })); }
   }
-  const missed = critical.filter((s) => !delivered.includes(s.name) && !(s.name === "sru_crm" && delivered.includes("crm_outbox"))).map((s) => s.name);
-  if (delivered.length > 0 && missed.length > 0) {
-    // Partial delivery: structured, personal-data-free diagnostic so the gap can be reconciled by submission id.
-    console.error(JSON.stringify({ event: "lead.partial_delivery", leadId: lead.leadId, delivered, missed }));
-  }
-
   if (delivered.length === 0) {
     // Free the dedupe slots so the student can retry.
     await Promise.allSettled([del(dedupeKey), idemKey ? del(idemKey) : Promise.resolve()]);
@@ -454,18 +428,10 @@ export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<P
 
   // Follow-up automations run after the lead is safely stored; failures never block the student.
   const aux = sinks.filter((s) => !s.critical);
-  const auxResults = await Promise.allSettled(aux.map((s) => s.run(lead, ctx)));
+  const auxResults = await Promise.allSettled(aux.map((s) => s.run(lead)));
   auxResults.forEach((r, i) => {
     if (r.status === "rejected") console.error(`[lead] aux ${aux[i].name} failed:`, (r.reason as Error)?.message);
   });
 
-  // Report the independent Formspree copy's outcome (delivered / failed / ambiguous) to the CRM. Best-effort and bounded: it can never fail the student's request.
-  let mirror: ProcessResult["mirror"];
-  if (ctx.mirror) {
-    mirror = ctx.mirror.status === "DELIVERED" ? "delivered" : ctx.mirror.status === "FAILED" ? "failed" : "ambiguous";
-    if (mirror === "failed") await setIfAbsent(`mf:${lead.leadId}`, "1", 900).catch(() => null);        // allows exactly one browser fallback acknowledgement
-    await reportMirror(lead.leadId, ctx.mirror);
-  }
-
-  return { ok: true, status: 200, leadId: lead.leadId, duplicate: false, delivered, mirror };
+  return { ok: true, status: 200, leadId: lead.leadId, duplicate: false, delivered };
 }

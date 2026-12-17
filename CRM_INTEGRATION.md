@@ -1,25 +1,23 @@
-# Website → CRM lead delivery
+# Website → CRM lead delivery (CRM only)
 
-Canonical path (one path, no duplicates): **browser → this site's `/api/leads` (server) → CRM `/api/leads/website` + Formspree mirror**.
-Both stores receive the same `submission_id`, and the CRM de-duplicates on it, so a retry or a second copy can never create a second lead.
+Single path: **browser → this site's `/api/leads` (server) → CRM `/api/leads/website`**, with the CRM database outbox as automatic recovery. Formspree is no longer used.
 
 Set on THIS (website) Vercel project, then redeploy:
 
 | Variable | Value |
 |---|---|
-| `NEXT_PUBLIC_LEAD_DELIVERY` | `server` (routes forms through `/api/leads`; unset/`formspree` = old browser → Formspree only) |
 | `CRM_LEAD_ENDPOINT` | `https://eject-sru.vercel.app/api/leads/website` |
 | `CRM_LEAD_TOKEN` | same value as `WEBSITE_INGEST_TOKEN` on the CRM (server-only; never `NEXT_PUBLIC_`) |
-| `LEAD_WEBHOOK_SECRET` | optional; if set, must equal `WEBSITE_WEBHOOK_SECRET` on the CRM (HMAC `x-sru-signature`) |
-| `CRM_OUTBOX_URL` | the CRM Supabase project URL (outbox fallback) |
+| `CRM_OUTBOX_URL` | the CRM Supabase project URL (outbox recovery) |
 | `CRM_OUTBOX_ANON_KEY` | the public Supabase anon key (not the service-role key) |
 | `CRM_OUTBOX_SECRET` | same value as the CRM Vault secret `website_outbox_secret` (server-only) |
-| `NEXT_PUBLIC_FORMSPREE_ENDPOINT` | leave unset (default `https://formspree.io/f/xvkrrwbe` is kept) |
+| `LEAD_WEBHOOK_SECRET` | optional; if set, must equal `WEBSITE_WEBHOOK_SECRET` on the CRM |
+| `LEAD_DUPLICATE_WINDOW_SECONDS` | optional, default `120` (accidental double-submit window; `0` disables) |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` | optional; shared rate-limit/duplicate store across serverless instances |
 
-Success rule: the student sees "received" only when at least one durable store (CRM or Formspree) accepted the enquiry. If both fail they see an error
-and their form data stays on screen. A partial failure logs `lead.partial_delivery` (submission id only, no personal data).
+**Remove** (now ignored): `NEXT_PUBLIC_FORMSPREE_ENDPOINT`, `NEXT_PUBLIC_LEAD_DELIVERY`.
 
-Outbox: if the CRM web app is unreachable (network/5xx/auth), the enquiry is queued in the CRM database with the same submission_id and consent text; the CRM retry job delivers it. A CRM 4xx validation rejection is not queued.
+Success rule: the student sees "received" only when the CRM accepted the enquiry **or** the CRM database outbox durably queued it. If neither did, they see an error and their details stay on screen.
+Outbox: queued with the same submission_id, consent text and version; the CRM retry job ingests it until it succeeds. A CRM 4xx validation rejection is not queued.
 
-Rollback: set `NEXT_PUBLIC_LEAD_DELIVERY=formspree` and redeploy.
+Check: `GET /api/leads` → `{"acceptingLeads":true,"deliveryChannels":1,"outbox":true,…}`.

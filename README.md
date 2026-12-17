@@ -72,19 +72,17 @@ Per-image "illustrative" overlays have been removed; authenticity stays in `src/
 
 ## Tests
 
-`tests/e2e/site.test.mjs` (forms with Formspree intercepted, navigation, gallery, responsive sweep) and `tests/e2e/ticker.test.mjs` (ticker, header offsets, labels). Both need Playwright and a running production build: `BASE_URL=http://localhost:3100 node tests/e2e/<file>`. `npm run lint` runs the TypeScript check (no ESLint config in this repo).
+`tests/e2e/site.test.mjs` (forms with the site's own /api/leads intercepted, navigation, gallery, responsive sweep) and `tests/e2e/ticker.test.mjs` (ticker, header offsets, labels). Both need Playwright and a running production build: `BASE_URL=http://localhost:3100 node tests/e2e/<file>`. `npm run lint` runs the TypeScript check (no ESLint config in this repo).
 
 
-## Formspree backup copy: status, recovery and the browser fallback
+## Lead delivery: CRM only
 
-Every enquiry goes to the CRM (primary) and Formspree (independent secondary copy) with the **same `submission_id`**. Formspree's answer is judged honestly:
+Every enquiry form (main form, header popup, counselling call, scholarship, brochure, programme-specific) submits **only** to this site's `/api/leads`, which delivers to the SRU Admissions CRM. No third-party form service is used and the browser never contacts another host.
 
-| Result | Meaning | What happens |
-| --- | --- | --- |
-| `DELIVERED` | 2xx and the body does not report errors | Reported to the CRM. |
-| `FAILED` | 4xx/5xx or a 2xx whose body says not-ok | One re-attempt on a definite 5xx/429, reported to the CRM, retried by the CRM job, and the browser sends the backup copy itself (same id) and acknowledges via `/api/leads/mirror-ack`. |
-| `AMBIGUOUS` | timeout / network drop | **Never re-sent automatically** (Formspree may already hold it). Reported to the CRM; an administrator can resend after checking Formspree (including Spam). |
+* **CRM accepts** → the student sees success.
+* **CRM web app unreachable** (network, timeout, 5xx, auth) → the enquiry is queued durably in the CRM *database outbox* (same `submission_id`, consent text and version); success is shown and the CRM's retry job ingests it, idempotently.
+* **CRM and outbox both fail** → no success is shown, the form keeps the student's details, and a clear message asks them to try again. A CRM validation rejection (4xx) is not queued.
+* Optional extras (Sheets / webhooks / e-mail / automations) never decide success.
+* An identical enquiry with a new id inside `LEAD_DUPLICATE_WINDOW_SECONDS` (default 120) is absorbed as a double click; any later enquiry always goes through and the CRM records it as a repeat on the same student.
 
-A Formspree problem never fails a student's submission while the CRM (or the CRM database outbox) has it. Only a fixed vocabulary (class, HTTP status) is reported or logged — never names, phone numbers, e-mails, response bodies or tokens. The server request now carries `Origin`, `Referer`, a User-Agent and the same `_subject` the browser sent; the `_gotcha` honeypot is unchanged.
-
-Tests: `npx tsx --conditions=react-server tests/pipeline/pipeline.test.mts` (stand-in Formspree/CRM/outbox) and the server-mode browser check `tests/e2e/server-mode.test.mjs`.
+Tests: `npx tsx --conditions=react-server tests/pipeline/pipeline.test.mts` (stand-in CRM and outbox servers); browser: `tests/e2e/forms-crm.test.mjs` (every entry point) and `tests/e2e/site.test.mjs`.
