@@ -119,6 +119,7 @@ function toUnified(lead: Lead) {
     previous_percentage: lead.percentage || "",
     consent: lead.consent.given,
     consent_text_version: lead.consent.version,
+    consent_text: lead.consent.text,
     utm_source: lead.utm_source || "",
     utm_medium: lead.utm_medium || "",
     utm_campaign: lead.utm_campaign || "",
@@ -146,11 +147,14 @@ function buildSinks(): Sink[] {
 
   // SRU Admissions CRM: inactive until BOTH values are configured. Never receives data otherwise.
   // `Idempotency-Key` = submission_id so a retry (or a parallel Formspree copy) can never create a second record.
+  // CRITICAL when configured: the CRM stores the raw event durably BEFORE processing and answers 200/202 only after that, so a 2xx here
+  // means the enquiry is safely in the CRM. A student is told "received" when AT LEAST ONE durable store (CRM or Formspree) has it;
+  // a partial failure is logged (no personal data) and recoverable because both stores use the same submission_id.
   if (process.env.CRM_LEAD_ENDPOINT && process.env.CRM_LEAD_TOKEN) {
     const crm = process.env.CRM_LEAD_ENDPOINT;
     sinks.push({
       name: "sru_crm",
-      critical: false,
+      critical: true,
       run: async (lead) => {
         await withRetry(() =>
           postJson(crm, toUnified(lead), { Authorization: `Bearer ${process.env.CRM_LEAD_TOKEN}`, "Idempotency-Key": lead.leadId }),
@@ -371,6 +375,12 @@ export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<P
   results.forEach((r, i) => {
     if (r.status === "rejected") console.error(`[lead] sink ${critical[i].name} failed:`, (r.reason as Error)?.message);
   });
+
+  const missed = critical.filter((s) => !delivered.includes(s.name)).map((s) => s.name);
+  if (delivered.length > 0 && missed.length > 0) {
+    // Partial delivery: structured, personal-data-free diagnostic so the gap can be reconciled by submission id.
+    console.error(JSON.stringify({ event: "lead.partial_delivery", leadId: lead.leadId, delivered, missed }));
+  }
 
   if (delivered.length === 0) {
     // Free the dedupe slots so the student can retry.
