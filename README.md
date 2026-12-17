@@ -36,7 +36,7 @@ Photos are detected at build time, so redeploy after adding them.
 Testimonials and success stories render only when arrays in `placements.ts` are non-empty.
 
 ## Lead pipeline (`/api/leads`)
-Zod validation (shared with the browser, Indian mobile rules) → same-origin check → rate limit (6/10 min, 20/h per IP) → honeypot + minimum fill time → duplicate detection (mobile + programme, 24 h; idempotency per submission) → delivery. A lead is "accepted" only if **at least one** of Google Sheets / `LEAD_WEBHOOK_URLS` / Resend email confirms. Otherwise the student sees an error plus a WhatsApp fallback. AI-calling webhook and WhatsApp Cloud API template run after storage and never block the student.
+Zod validation (shared with the browser, Indian mobile rules) → same-origin check → rate limit (6/10 min, 20/h per IP) → honeypot + minimum fill time → duplicate handling (idempotency per submission id; an identical enquiry with a *new* id inside a short window — default 120 s, `LEAD_DUPLICATE_WINDOW_SECONDS`, 0 = off — is absorbed as an accidental double click; any later enquiry goes through and the CRM attaches it to the same student as a repeat enquiry) → delivery. A lead is "accepted" only if **at least one** of Google Sheets / `LEAD_WEBHOOK_URLS` / Resend email confirms. Otherwise the student sees an error plus a WhatsApp fallback. AI-calling webhook and WhatsApp Cloud API template run after storage and never block the student.
 Webhooks are HMAC-signed (`x-sru-signature: sha256=…` with `LEAD_WEBHOOK_SECRET`). Stored fields: lead ID, details, course, qualification, city/state, source, campaign, all five UTMs, gclid/fbclid, timestamp, consent status + text + version.
 **Production:** add Upstash Redis (`UPSTASH_*`). Without it, duplicate detection and rate limits are per serverless instance only.
 Inbound ad leads: `/api/webhooks/meta-leads` and `/api/webhooks/google-leads` reuse the same pipeline and stay disabled until their env vars are set. **They are untested against live Meta/Google accounts**; verify with each platform's test tool.
@@ -73,3 +73,18 @@ Per-image "illustrative" overlays have been removed; authenticity stays in `src/
 ## Tests
 
 `tests/e2e/site.test.mjs` (forms with Formspree intercepted, navigation, gallery, responsive sweep) and `tests/e2e/ticker.test.mjs` (ticker, header offsets, labels). Both need Playwright and a running production build: `BASE_URL=http://localhost:3100 node tests/e2e/<file>`. `npm run lint` runs the TypeScript check (no ESLint config in this repo).
+
+
+## Formspree backup copy: status, recovery and the browser fallback
+
+Every enquiry goes to the CRM (primary) and Formspree (independent secondary copy) with the **same `submission_id`**. Formspree's answer is judged honestly:
+
+| Result | Meaning | What happens |
+| --- | --- | --- |
+| `DELIVERED` | 2xx and the body does not report errors | Reported to the CRM. |
+| `FAILED` | 4xx/5xx or a 2xx whose body says not-ok | One re-attempt on a definite 5xx/429, reported to the CRM, retried by the CRM job, and the browser sends the backup copy itself (same id) and acknowledges via `/api/leads/mirror-ack`. |
+| `AMBIGUOUS` | timeout / network drop | **Never re-sent automatically** (Formspree may already hold it). Reported to the CRM; an administrator can resend after checking Formspree (including Spam). |
+
+A Formspree problem never fails a student's submission while the CRM (or the CRM database outbox) has it. Only a fixed vocabulary (class, HTTP status) is reported or logged — never names, phone numbers, e-mails, response bodies or tokens. The server request now carries `Origin`, `Referer`, a User-Agent and the same `_subject` the browser sent; the `_gotcha` honeypot is unchanged.
+
+Tests: `npx tsx --conditions=react-server tests/pipeline/pipeline.test.mts` (stand-in Formspree/CRM/outbox) and the server-mode browser check `tests/e2e/server-mode.test.mjs`.

@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
 
   const outcome = await acceptLead(lead, p.submission_id);
   if (!outcome.ok) return json({ ok: false, code: outcome.code, message: outcome.message }, outcome.status);
-  return json({ ok: true, duplicate: Boolean(outcome.duplicate) });
+  return json({ ok: true, duplicate: Boolean(outcome.duplicate), mirror: outcome.mirror });
 }
 
 /** Lightweight health/config probe (no secrets, no personal data). */

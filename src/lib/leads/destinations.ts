@@ -56,6 +56,14 @@ async function postFormspree(payload: LeadPayload, consentText: string): Promise
   }
 }
 
+async function browserMirrorFallback(payload: LeadPayload, consentText: string): Promise<void> {
+  try {
+    const r = await postFormspree(payload, consentText);
+    const status = r.ok ? "delivered" : r.code === "timeout" || r.code === "network" ? "ambiguous" : "failed";
+    await fetch("/api/leads/mirror-ack", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ submission_id: payload.submission_id, status }), keepalive: true });
+  } catch { /* best effort — the CRM already has the enquiry */ }
+}
+
 /** Server pipeline (/api/leads): same payload, plus the server-side protections and optional CRM fan-out. */
 async function postServer(payload: LeadPayload, consentText: string): Promise<SubmitResult> {
   const ctl = new AbortController();
@@ -67,8 +75,13 @@ async function postServer(payload: LeadPayload, consentText: string): Promise<Su
       body: JSON.stringify({ payload, consentText }),
       signal: ctl.signal,
     });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; duplicate?: boolean; message?: string };
-    if (res.ok && data.ok) return { ok: true, submissionId: payload.submission_id, duplicate: Boolean(data.duplicate) };
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; duplicate?: boolean; message?: string; mirror?: "delivered" | "failed" | "ambiguous" };
+    if (res.ok && data.ok) {
+      // The enquiry is safely saved. If the server's own Formspree copy DEFINITELY failed, send the backup copy from the browser (same submission id) and tell
+      // the server how it went. Never on "ambiguous": Formspree may already hold it, and re-sending would create a duplicate. Never affects the student's result.
+      if (data.mirror === "failed") void browserMirrorFallback(payload, consentText);
+      return { ok: true, submissionId: payload.submission_id, duplicate: Boolean(data.duplicate) };
+    }
     return { ok: false, code: res.status === 429 ? "rate_limited" : "rejected", message: data.message || "Something went wrong. Please try again." };
   } catch (e) {
     const aborted = (e as Error).name === "AbortError";

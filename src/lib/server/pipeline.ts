@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { setIfAbsent, del, hit } from "./kv";
+import { MirrorFailure, reportMirror, sendFormspree, type MirrorOutcome } from "./mirror";
 
 export type LeadOrigin = "website" | "meta_lead_ads" | "google_ads";
 
@@ -47,6 +48,8 @@ export interface ProcessResult {
   delivered?: string[];
   code?: "NOT_CONFIGURED" | "DELIVERY_FAILED" | "RATE_LIMITED";
   message?: string;
+  /** Outcome of the independent Formspree copy (no personal data). `failed` = definitely not delivered; `ambiguous` = unknown, never auto-resent. */
+  mirror?: "delivered" | "failed" | "ambiguous";
 }
 
 export function newLeadId(): string {
@@ -105,7 +108,8 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-type Sink = { name: string; critical: boolean; run: (lead: Lead) => Promise<void>; only?: LeadOrigin };
+type SinkCtx = { mirror?: MirrorOutcome };
+type Sink = { name: string; critical: boolean; run: (lead: Lead, ctx: SinkCtx) => Promise<void>; only?: LeadOrigin };
 
 /** Unified record shared by Formspree and the CRM (same shape the browser sends). `leadId` doubles as submission_id. */
 function toUnified(lead: Lead) {
@@ -147,8 +151,12 @@ function buildSinks(): Sink[] {
     name: "formspree",
     critical: true,
     only: "website",
-    run: async (lead) => {
-      await withRetry(() => postJson(formspree, { ...toUnified(lead), _gotcha: "" }, { Accept: "application/json" }));
+    run: async (lead, ctx) => {
+      // Strict: a 2xx whose body reports errors is a failure; a timeout is AMBIGUOUS and is never re-sent (Formspree may already have it).
+      const body = { _subject: `SRU Admissions ${lead.admissionYear || "2027"}: ${(lead.enquiryType || lead.type).replace(/_/g, " ")} – ${lead.program || "program not chosen"}`, ...toUnified(lead) };
+      const outcome = await sendFormspree(formspree, body);
+      ctx.mirror = outcome;
+      if (outcome.status !== "DELIVERED") throw new MirrorFailure(outcome);
     },
   });
 
@@ -376,6 +384,12 @@ export async function rateLimit(ip: string, scope = "lead"): Promise<boolean> {
  * Accepts a lead only after at least one critical sink (Sheets / CRM webhook / email / dev file) confirms receipt.
  * Duplicates (same mobile + programme within 24h) are acknowledged without re-delivering or re-converting.
  */
+/** Window (seconds) in which an identical enquiry with a NEW submission id is treated as an accidental double submit. 0 disables. Default 120. */
+export const duplicateWindowSeconds = () => {
+  const n = Number(process.env.LEAD_DUPLICATE_WINDOW_SECONDS ?? 120);
+  return Number.isFinite(n) && n >= 0 ? Math.min(Math.floor(n), 3600) : 120;
+};
+
 export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<ProcessResult> {
   const sinks = buildSinks().filter((s) => !s.only || s.only === lead.origin);
   const critical = sinks.filter((s) => s.critical);
@@ -395,13 +409,23 @@ export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<P
     const prior = await setIfAbsent(idemKey, lead.leadId, 3600);
     if (prior) return { ok: true, status: 200, leadId: prior, duplicate: true };
   }
-  const existing = await setIfAbsent(dedupeKey, lead.leadId, 24 * 3600);
-  if (existing) return { ok: true, status: 200, leadId: existing, duplicate: true };
+  // Only an identical enquiry repeated within a SHORT window (an accidental double click with a new submission id) is absorbed here. A genuine fresh
+  // enquiry later — even for the same programme — always goes through; the CRM attaches it to the same student as a repeat enquiry.
+  // Delivery retries carry the same submission id and are handled by the idempotency key above.
+  const windowSec = duplicateWindowSeconds();
+  if (windowSec > 0) {
+    const existing = await setIfAbsent(dedupeKey, lead.leadId, windowSec);
+    if (existing) {
+      console.warn(JSON.stringify({ event: "lead.rapid_duplicate_absorbed", leadId: lead.leadId, firstLeadId: existing, windowSec }));
+      return { ok: true, status: 200, leadId: existing, duplicate: true };
+    }
+  }
 
-  const results = await Promise.allSettled(critical.map((s) => s.run(lead)));
+  const ctx: SinkCtx = {};
+  const results = await Promise.allSettled(critical.map((s) => s.run(lead, ctx)));
   const delivered = critical.filter((_, i) => results[i].status === "fulfilled").map((s) => s.name);
   results.forEach((r, i) => {
-    if (r.status === "rejected") console.error(`[lead] sink ${critical[i].name} failed:`, (r.reason as Error)?.message);
+    if (r.status === "rejected") console.error(`[lead] sink ${critical[i].name} failed:`, (r.reason as Error)?.message);   // messages are status codes / classes only — no personal data
   });
 
   // CRM web app unreachable (recoverable failure) → queue the enquiry durably in the CRM database; its retry job delivers it until it succeeds.
@@ -430,10 +454,18 @@ export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<P
 
   // Follow-up automations run after the lead is safely stored; failures never block the student.
   const aux = sinks.filter((s) => !s.critical);
-  const auxResults = await Promise.allSettled(aux.map((s) => s.run(lead)));
+  const auxResults = await Promise.allSettled(aux.map((s) => s.run(lead, ctx)));
   auxResults.forEach((r, i) => {
     if (r.status === "rejected") console.error(`[lead] aux ${aux[i].name} failed:`, (r.reason as Error)?.message);
   });
 
-  return { ok: true, status: 200, leadId: lead.leadId, duplicate: false, delivered };
+  // Report the independent Formspree copy's outcome (delivered / failed / ambiguous) to the CRM. Best-effort and bounded: it can never fail the student's request.
+  let mirror: ProcessResult["mirror"];
+  if (ctx.mirror) {
+    mirror = ctx.mirror.status === "DELIVERED" ? "delivered" : ctx.mirror.status === "FAILED" ? "failed" : "ambiguous";
+    if (mirror === "failed") await setIfAbsent(`mf:${lead.leadId}`, "1", 900).catch(() => null);        // allows exactly one browser fallback acknowledgement
+    await reportMirror(lead.leadId, ctx.mirror);
+  }
+
+  return { ok: true, status: 200, leadId: lead.leadId, duplicate: false, delivered, mirror };
 }
