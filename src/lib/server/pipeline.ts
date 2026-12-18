@@ -70,7 +70,7 @@ export class HttpError extends Error {
 /** Recoverable = worth queueing for automatic retry: network/timeout, 5xx, 401/403 (token not yet fixed), 408, 429. Not recoverable: other 4xx (the CRM rejected the payload itself). */
 export const recoverable = (e: unknown) => !(e instanceof HttpError) || e.status >= 500 || [401, 403, 408, 429].includes(e.status);
 
-async function postJson(url: string, body: unknown, headers: Record<string, string> = {}, timeoutMs = 9000) {
+async function postJson(url: string, body: unknown, headers: Record<string, string> = {}, timeoutMs = Number(process.env.LEAD_CRM_TIMEOUT_MS) || 9000) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), timeoutMs);
   try {
@@ -107,7 +107,7 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
 
 type Sink = { name: string; critical: boolean; run: (lead: Lead) => Promise<void>; only?: LeadOrigin };
 
-/** Unified record shared by Formspree and the CRM (same shape the browser sends). `leadId` doubles as submission_id. */
+/** Unified record sent to the CRM (and queued in the outbox). `leadId` doubles as submission_id. */
 function toUnified(lead: Lead) {
   return {
     source: "website",
@@ -141,22 +141,10 @@ function toUnified(lead: Lead) {
 function buildSinks(): Sink[] {
   const sinks: Sink[] = [];
 
-  // Formspree (server-side). Website leads only; inbound Meta/Google leads are not mirrored here.
-  const formspree = process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT || "https://formspree.io/f/xvkrrwbe";
-  sinks.push({
-    name: "formspree",
-    critical: true,
-    only: "website",
-    run: async (lead) => {
-      await withRetry(() => postJson(formspree, { ...toUnified(lead), _gotcha: "" }, { Accept: "application/json" }));
-    },
-  });
-
-  // SRU Admissions CRM: inactive until BOTH values are configured. Never receives data otherwise.
-  // `Idempotency-Key` = submission_id so a retry (or a parallel Formspree copy) can never create a second record.
-  // CRITICAL when configured: the CRM stores the raw event durably BEFORE processing and answers 200/202 only after that, so a 2xx here
-  // means the enquiry is safely in the CRM. A student is told "received" when AT LEAST ONE durable store (CRM or Formspree) has it;
-  // a partial failure is logged (no personal data) and recoverable because both stores use the same submission_id.
+  // SRU Admissions CRM — the ONLY destination of an enquiry. Inactive until BOTH values are configured.
+  // `Idempotency-Key` = submission_id so a retry can never create a second record.
+  // The CRM stores the raw event durably BEFORE processing and answers 200/202 only after that, so a 2xx means the enquiry is safely in the CRM.
+  // If the CRM web app is unreachable, the enquiry goes to the CRM database outbox instead (see enqueueOutbox); success requires one of the two.
   if (process.env.CRM_LEAD_ENDPOINT && process.env.CRM_LEAD_TOKEN) {
     const crm = process.env.CRM_LEAD_ENDPOINT;
     sinks.push({
@@ -174,7 +162,7 @@ function buildSinks(): Sink[] {
   if (sheets) {
     sinks.push({
       name: "google_sheets",
-      critical: true,
+      critical: false,
       run: async (lead) => {
         const flat = { ...lead, consentGiven: lead.consent.given, consentVersion: lead.consent.version, consentAt: lead.consent.at };
         await withRetry(() => postJson(sheets, flat));
@@ -185,7 +173,7 @@ function buildSinks(): Sink[] {
   csv(process.env.LEAD_WEBHOOK_URLS).forEach((url, i) => {
     sinks.push({
       name: `webhook_${i + 1}`,
-      critical: true,
+      critical: false,
       run: async (lead) => {
         const body = { event: "lead.created", lead };
         await withRetry(() => postJson(url, body, signed(body)));
@@ -196,7 +184,7 @@ function buildSinks(): Sink[] {
   if (process.env.RESEND_API_KEY && process.env.LEAD_NOTIFY_EMAIL_TO && process.env.LEAD_NOTIFY_EMAIL_FROM) {
     sinks.push({
       name: "email",
-      critical: true,
+      critical: false,
       run: async (lead) => {
         const rows: [string, string | undefined][] = [
           ["Lead ID", lead.leadId],
@@ -372,9 +360,16 @@ export async function rateLimit(ip: string, scope = "lead"): Promise<boolean> {
   return short <= 6 && long <= 20;
 }
 
+/** Window (seconds) in which an identical enquiry with a NEW submission id is treated as an accidental double submit. 0 disables. Default 120. */
+export const duplicateWindowSeconds = () => {
+  const n = Number(process.env.LEAD_DUPLICATE_WINDOW_SECONDS ?? 120);
+  return Number.isFinite(n) && n >= 0 ? Math.min(Math.floor(n), 3600) : 120;
+};
+
 /**
- * Accepts a lead only after at least one critical sink (Sheets / CRM webhook / email / dev file) confirms receipt.
- * Duplicates (same mobile + programme within 24h) are acknowledged without re-delivering or re-converting.
+ * Accepts a lead ONLY after the CRM has it: either the CRM API confirmed (2xx) or — when the CRM web app is unreachable — the CRM database outbox durably
+ * queued it (the CRM's retry job then ingests it, idempotently, by submission id). If neither holds it the student is told it failed and nothing is marked sent.
+ * Optional extras (Sheets / webhooks / e-mail / automations) never decide success. Identical double submits inside a short window are absorbed.
  */
 export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<ProcessResult> {
   const sinks = buildSinks().filter((s) => !s.only || s.only === lead.origin);
@@ -395,13 +390,22 @@ export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<P
     const prior = await setIfAbsent(idemKey, lead.leadId, 3600);
     if (prior) return { ok: true, status: 200, leadId: prior, duplicate: true };
   }
-  const existing = await setIfAbsent(dedupeKey, lead.leadId, 24 * 3600);
-  if (existing) return { ok: true, status: 200, leadId: existing, duplicate: true };
+  // Only an identical enquiry repeated within a SHORT window (an accidental double click with a new submission id) is absorbed here. A genuine fresh
+  // enquiry later — even for the same programme — always goes through; the CRM attaches it to the same student as a repeat enquiry.
+  // Delivery retries carry the same submission id and are handled by the idempotency key above.
+  const windowSec = duplicateWindowSeconds();
+  if (windowSec > 0) {
+    const existing = await setIfAbsent(dedupeKey, lead.leadId, windowSec);
+    if (existing) {
+      console.warn(JSON.stringify({ event: "lead.rapid_duplicate_absorbed", leadId: lead.leadId, firstLeadId: existing, windowSec }));
+      return { ok: true, status: 200, leadId: existing, duplicate: true };
+    }
+  }
 
   const results = await Promise.allSettled(critical.map((s) => s.run(lead)));
   const delivered = critical.filter((_, i) => results[i].status === "fulfilled").map((s) => s.name);
   results.forEach((r, i) => {
-    if (r.status === "rejected") console.error(`[lead] sink ${critical[i].name} failed:`, (r.reason as Error)?.message);
+    if (r.status === "rejected") console.error(`[lead] sink ${critical[i].name} failed:`, (r.reason as Error)?.message);   // messages are status codes / classes only — no personal data
   });
 
   // CRM web app unreachable (recoverable failure) → queue the enquiry durably in the CRM database; its retry job delivers it until it succeeds.
@@ -411,12 +415,6 @@ export async function acceptLead(lead: Lead, idempotencyKey?: string): Promise<P
     try { await enqueueOutbox(lead); delivered.push("crm_outbox"); }
     catch (e) { console.error(JSON.stringify({ event: "lead.outbox_failed", leadId: lead.leadId, reason: (e as Error).message })); }
   }
-  const missed = critical.filter((s) => !delivered.includes(s.name) && !(s.name === "sru_crm" && delivered.includes("crm_outbox"))).map((s) => s.name);
-  if (delivered.length > 0 && missed.length > 0) {
-    // Partial delivery: structured, personal-data-free diagnostic so the gap can be reconciled by submission id.
-    console.error(JSON.stringify({ event: "lead.partial_delivery", leadId: lead.leadId, delivered, missed }));
-  }
-
   if (delivered.length === 0) {
     // Free the dedupe slots so the student can retry.
     await Promise.allSettled([del(dedupeKey), idemKey ? del(idemKey) : Promise.resolve()]);

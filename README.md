@@ -36,7 +36,7 @@ Photos are detected at build time, so redeploy after adding them.
 Testimonials and success stories render only when arrays in `placements.ts` are non-empty.
 
 ## Lead pipeline (`/api/leads`)
-Zod validation (shared with the browser, Indian mobile rules) → same-origin check → rate limit (6/10 min, 20/h per IP) → honeypot + minimum fill time → duplicate detection (mobile + programme, 24 h; idempotency per submission) → delivery. A lead is "accepted" only if **at least one** of Google Sheets / `LEAD_WEBHOOK_URLS` / Resend email confirms. Otherwise the student sees an error plus a WhatsApp fallback. AI-calling webhook and WhatsApp Cloud API template run after storage and never block the student.
+Zod validation (shared with the browser, Indian mobile rules) → same-origin check → rate limit (6/10 min, 20/h per IP) → honeypot + minimum fill time → duplicate handling (idempotency per submission id; an identical enquiry with a *new* id inside a short window — default 120 s, `LEAD_DUPLICATE_WINDOW_SECONDS`, 0 = off — is absorbed as an accidental double click; any later enquiry goes through and the CRM attaches it to the same student as a repeat enquiry) → delivery. A lead is "accepted" only if **at least one** of Google Sheets / `LEAD_WEBHOOK_URLS` / Resend email confirms. Otherwise the student sees an error plus a WhatsApp fallback. AI-calling webhook and WhatsApp Cloud API template run after storage and never block the student.
 Webhooks are HMAC-signed (`x-sru-signature: sha256=…` with `LEAD_WEBHOOK_SECRET`). Stored fields: lead ID, details, course, qualification, city/state, source, campaign, all five UTMs, gclid/fbclid, timestamp, consent status + text + version.
 **Production:** add Upstash Redis (`UPSTASH_*`). Without it, duplicate detection and rate limits are per serverless instance only.
 Inbound ad leads: `/api/webhooks/meta-leads` and `/api/webhooks/google-leads` reuse the same pipeline and stay disabled until their env vars are set. **They are untested against live Meta/Google accounts**; verify with each platform's test tool.
@@ -72,4 +72,17 @@ Per-image "illustrative" overlays have been removed; authenticity stays in `src/
 
 ## Tests
 
-`tests/e2e/site.test.mjs` (forms with Formspree intercepted, navigation, gallery, responsive sweep) and `tests/e2e/ticker.test.mjs` (ticker, header offsets, labels). Both need Playwright and a running production build: `BASE_URL=http://localhost:3100 node tests/e2e/<file>`. `npm run lint` runs the TypeScript check (no ESLint config in this repo).
+`tests/e2e/site.test.mjs` (forms with the site's own /api/leads intercepted, navigation, gallery, responsive sweep) and `tests/e2e/ticker.test.mjs` (ticker, header offsets, labels). Both need Playwright and a running production build: `BASE_URL=http://localhost:3100 node tests/e2e/<file>`. `npm run lint` runs the TypeScript check (no ESLint config in this repo).
+
+
+## Lead delivery: CRM only
+
+Every enquiry form (main form, header popup, counselling call, scholarship, brochure, programme-specific) submits **only** to this site's `/api/leads`, which delivers to the SRU Admissions CRM. No third-party form service is used and the browser never contacts another host.
+
+* **CRM accepts** → the student sees success.
+* **CRM web app unreachable** (network, timeout, 5xx, auth) → the enquiry is queued durably in the CRM *database outbox* (same `submission_id`, consent text and version); success is shown and the CRM's retry job ingests it, idempotently.
+* **CRM and outbox both fail** → no success is shown, the form keeps the student's details, and a clear message asks them to try again. A CRM validation rejection (4xx) is not queued.
+* Optional extras (Sheets / webhooks / e-mail / automations) never decide success.
+* An identical enquiry with a new id inside `LEAD_DUPLICATE_WINDOW_SECONDS` (default 120) is absorbed as a double click; any later enquiry always goes through and the CRM records it as a repeat on the same student.
+
+Tests: `npx tsx --conditions=react-server tests/pipeline/pipeline.test.mts` (stand-in CRM and outbox servers); browser: `tests/e2e/forms-crm.test.mjs` (every entry point) and `tests/e2e/site.test.mjs`.

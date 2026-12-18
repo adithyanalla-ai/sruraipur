@@ -22,7 +22,7 @@ export const enquiryTypeFor: Record<LeadIntent, EnquiryType> = {
 
 /**
  * The single, centralised lead record. Every form produces exactly this shape, whichever destination receives it
- * (Formspree today; the SRU Admissions CRM later). `submission_id` is the idempotency key: a retry of the same
+ * (the SRU Admissions CRM). `submission_id` is the idempotency key: a retry of the same
  * submission carries the same id so downstream systems can drop duplicates.
  */
 export interface LeadPayload {

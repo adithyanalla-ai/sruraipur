@@ -1,5 +1,5 @@
 /**
- * End-to-end checks for the SRU admissions page. Formspree is INTERCEPTED: no real submission is ever made and no
+ * End-to-end checks for the SRU admissions page. The site's own /api/leads is INTERCEPTED: no real submission is ever made and no
  * real student data is used. Run against a production build:
  *
  *   npm run build && npx next start -p 3100 &
@@ -12,7 +12,6 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const BASE = process.env.BASE_URL || "http://localhost:3100";
-const FORMSPREE = "https://formspree.io/f/xvkrrwbe";
 const results = [];
 const check = (name, ok, detail = "") => {
   results.push({ name, ok: Boolean(ok), detail });
@@ -25,13 +24,16 @@ const newPage = async (viewport = { width: 1440, height: 900 }, url = "/", opts 
   const page = await ctx.newPage();
   const sent = [];
   let mode = "ok";
-  await page.route(FORMSPREE, async (route) => {
+  await page.route("**/api/leads", async (route) => {
     const req = route.request();
-    sent.push({ headers: req.headers(), body: JSON.parse(req.postData() || "{}"), method: req.method() });
-    if (mode === "ok") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, next: "/thanks" }) });
-    if (mode === "500") return route.fulfill({ status: 500, contentType: "text/html", body: "<h1>oops</h1>" });
-    if (mode === "422") return route.fulfill({ status: 422, contentType: "application/json", body: JSON.stringify({ errors: [{ message: "bad" }] }) });
-    if (mode === "slow") { await new Promise((r) => setTimeout(r, 1200)); return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) }); }
+    if (req.method() !== "POST") return route.continue();
+    const raw = JSON.parse(req.postData() || "{}");
+    sent.push({ headers: req.headers(), body: raw.payload || {}, consentText: raw.consentText, method: req.method() });
+    const json = (status, b) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(b) });
+    if (mode === "ok") return json(200, { ok: true });
+    if (mode === "500") return json(502, { ok: false, code: "DELIVERY_FAILED", message: "We could not save your enquiry just now. Please try again in a moment or message us on WhatsApp." });
+    if (mode === "422") return json(422, { ok: false, message: "Please check your details and try again." });
+    if (mode === "slow") { await new Promise((r) => setTimeout(r, 1200)); return json(200, { ok: true }); }
     return route.abort("failed");
   });
   const consoleLogs = [];
@@ -182,7 +184,7 @@ for (const [w, h] of [[360, 740], [375, 812], [390, 844], [414, 896], [430, 932]
   await page.waitForSelector("text=Thank you for your enquiry!");
   check("Double-click sends exactly one request", sent.length === 1, String(sent.length));
   const s = sent[0];
-  check("Formspree POST with JSON + Accept headers", s.method === "POST" && s.headers["content-type"].includes("application/json") && s.headers["accept"].includes("application/json"));
+  check("Same-origin POST to the site API with JSON, consent text included", s.method === "POST" && s.headers["content-type"].includes("application/json") && (s.consentText || "").length > 20);
   const b = s.body;
   check("Payload: enquiry_type admission_enquiry, source website", b.enquiry_type === "admission_enquiry" && b.source === "website");
   check("Payload: mobile normalised to +91XXXXXXXXXX", b.mobile_number === "+919876543210", b.mobile_number);
@@ -190,7 +192,6 @@ for (const [w, h] of [[360, 740], [375, 812], [390, 844], [414, 896], [430, 932]
   check("Payload: admission_year + consent + version", b.admission_year === "2027" && b.consent === true && !!b.consent_text_version);
   check("Payload: UTM captured", b.utm_source === "meta" && b.utm_medium === "paid_social" && b.utm_campaign === "adm27" && b.utm_content === "reel1" && b.utm_term === "btech");
   check("Payload: page_url, timestamp, submission_id", b.page_url.includes("utm_source=meta") && !isNaN(Date.parse(b.submission_timestamp)) && /^SRU27-/.test(b.submission_id));
-  check("Payload: honeypot _gotcha empty", b._gotcha === "");
   const successText = await page.textContent("#enquiry-form");
   check("Success message copy", successText.includes("Your admission enquiry has been received. Our admissions team will contact you regarding your selected program."));
   check("Success offers next actions", successText.includes("Explore additional programs"));
@@ -212,7 +213,7 @@ for (const [w, h] of [[360, 740], [375, 812], [390, 844], [414, 896], [430, 932]
   await waitStarted(page);
   setMode("500");
   await page.click('#enquiry-form button[type="submit"]');
-  await page.waitForSelector('#enquiry-form [role="alert"]:has-text("could not send")');
+  await page.waitForSelector('#enquiry-form [role="alert"]:has-text("could not save your enquiry")');
   check("500: error shown, NO success message", !(await page.textContent("#enquiry-form")).includes("Thank you for your enquiry"));
   check("500: details preserved", (await page.inputValue("#main-name")) === "Test Student" && (await page.inputValue("#main-mobile")) === "98765 43210");
   setMode("abort");
@@ -221,7 +222,7 @@ for (const [w, h] of [[360, 740], [375, 812], [390, 844], [414, 896], [430, 932]
   check("Network failure: friendly error, no success", !(await page.textContent("#enquiry-form")).includes("Thank you for your enquiry"));
   setMode("422");
   await page.click('#enquiry-form button[type="submit"]');
-  await page.waitForSelector("text=could not accept these details");
+  await page.waitForSelector("text=check your details and try again");
   setMode("ok");
   await page.click('#enquiry-form button[type="submit"]');
   await page.waitForSelector("text=Thank you for your enquiry!");

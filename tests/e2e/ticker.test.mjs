@@ -1,5 +1,5 @@
 /**
- * SRU news ticker, Admissions Open label and disclaimer checks. Formspree is never contacted here.
+ * SRU news ticker, Admissions Open label and disclaimer checks. No enquiry is ever submitted here.
  *   BASE_URL=http://localhost:3100 node tests/e2e/ticker.test.mjs
  */
 import { createRequire } from "node:module";

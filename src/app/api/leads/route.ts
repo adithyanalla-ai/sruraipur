@@ -4,8 +4,7 @@ import { normaliseMobile } from "@/lib/leads/phone";
 import { acceptLead, rateLimit, sha, type Lead } from "@/lib/server/pipeline";
 
 /**
- * Optional server pipeline. The browser only calls this when NEXT_PUBLIC_LEAD_DELIVERY=server.
- * Default flow is browser → Formspree directly (see src/lib/leads/destinations.ts).
+ * The ONLY submission path for every enquiry form: browser → this route → SRU Admissions CRM (with database-outbox recovery).
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -97,5 +96,5 @@ export async function POST(req: NextRequest) {
 export async function GET() {
   const { integrationStatus } = await import("@/lib/server/pipeline");
   const s = integrationStatus();
-  return json({ acceptingLeads: s.critical.length > 0, deliveryChannels: s.critical.length, sharedStore: s.sharedStore });
+  return json({ acceptingLeads: s.critical.length > 0, deliveryChannels: s.critical.length, outbox: s.outbox, sharedStore: s.sharedStore });
 }
